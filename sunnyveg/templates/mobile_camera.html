@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Connect phone camera · VegAI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='mobile-camera.css', v='20261203-2') }}">
+</head>
+<body>
+  <main class="mobile-camera-shell">
+    <header class="mobile-camera-brand"><span class="mobile-camera-mark" aria-hidden="true">V</span><div><strong>VegAI</strong><small>Secure camera pairing</small></div></header>
+    <section class="mobile-camera-card">
+      <p class="mobile-eyebrow">REMOTE INSPECTION CAMERA</p>
+      <h1>Capture produce photos</h1>
+      <p class="mobile-intro">Photos are sent to the paired VegAI inspection. Review each capture before sending it.</p>
+      <p class="mobile-status" id="mobileStatus" role="status" aria-live="polite">Checking the one-time pairing link…</p>
+      <p class="mobile-error" id="mobileError" role="alert" hidden></p>
+      <div class="mobile-camera-frame">
+        <video id="mobileVideo" autoplay playsinline hidden></video>
+        <img id="mobileCapturedPreview" alt="Captured produce preview" hidden>
+        <div class="mobile-camera-placeholder" id="mobilePlaceholder">Camera preview will appear here</div>
+      </div>
+      <p class="mobile-count" id="mobilePhotoCount">0 photos sent</p>
+      <div class="mobile-camera-actions">
+        <button class="mobile-button mobile-button-primary" id="startCameraButton" type="button" hidden>Enable rear camera</button>
+        <button class="mobile-button mobile-button-primary" id="capturePhotoButton" type="button" hidden>Capture photo</button>
+        <button class="mobile-button" id="retakePhotoButton" type="button" hidden>Retake</button>
+        <button class="mobile-button mobile-button-primary" id="sendPhotoButton" type="button" hidden>Send photo to laptop</button>
+        <button class="mobile-button" id="finishCameraButton" type="button" hidden>Finish and return to laptop</button>
+      </div>
+      <p class="mobile-security-note">Use this page only on the HTTPS VegAI address you trust. Pairing links expire and can be used once.</p>
+    </section>
+  </main>
+  <script src="{{ url_for('static', filename='mobile-camera.js', v='20261203-1') }}"></script>
+</body>
+</html>

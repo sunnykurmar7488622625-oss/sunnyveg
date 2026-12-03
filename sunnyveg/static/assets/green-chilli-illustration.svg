@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" fill="none">
+  <defs>
+    <linearGradient id="chilli-main" x1="120" y1="226" x2="526" y2="137" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#285D24"/>
+      <stop offset=".38" stop-color="#53A832"/>
+      <stop offset=".72" stop-color="#8FCB42"/>
+      <stop offset="1" stop-color="#367B29"/>
+    </linearGradient>
+    <linearGradient id="chilli-light" x1="134" y1="169" x2="389" y2="46" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#377C2B"/>
+      <stop offset=".55" stop-color="#8BCB3C"/>
+      <stop offset="1" stop-color="#4B962B"/>
+    </linearGradient>
+    <linearGradient id="chilli-side" x1="244" y1="273" x2="506" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#31732A"/>
+      <stop offset=".48" stop-color="#68B737"/>
+      <stop offset="1" stop-color="#2D6828"/>
+    </linearGradient>
+    <filter id="soft-shadow" x="48" y="12" width="544" height="306" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="7"/>
+      <feOffset dy="7"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope=".18"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <g opacity=".38" stroke="#71965D" stroke-linecap="round">
+    <path d="M82 267c82-77 169-114 270-133" stroke-width="2"/>
+    <path d="M471 47c21-15 44-21 73-18" stroke-width="2"/>
+    <path d="M463 42c8-17 20-29 37-36M476 39c18-3 33-1 48 7" stroke-width="3"/>
+  </g>
+  <g filter="url(#soft-shadow)">
+    <path d="M82 208c61-86 159-129 288-127 59 1 98 12 141 8-20 27-48 40-91 40-111 1-211 38-285 94-30 22-53 15-53-15Z" fill="url(#chilli-light)" stroke="#39752B" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M85 208c64-56 143-89 237-101" stroke="#C1E889" stroke-linecap="round" stroke-width="7" opacity=".58"/>
+    <path d="M448 89c20-18 37-33 63-38-11 20-23 32-43 43" fill="#397A2C" stroke="#2B6625" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M177 250c71-93 167-134 286-128 36 2 62 9 91 6-14 23-39 34-72 34-97 0-190 42-252 104-25 25-53 12-53-16Z" fill="url(#chilli-main)" stroke="#2D7028" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M185 249c60-54 123-89 203-106" stroke="#B5E47C" stroke-linecap="round" stroke-width="7" opacity=".62"/>
+    <path d="M512 128c19-20 37-34 60-40-8 20-21 34-41 47" fill="#34732A" stroke="#2B6625" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M255 274c38-91 99-150 183-194 39-20 69-29 94-47-5 29-20 49-49 66-77 45-135 110-177 185-17 31-45 26-51-10Z" fill="url(#chilli-side)" stroke="#2D7028" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M262 272c34-60 73-105 126-145" stroke="#B5E47C" stroke-linecap="round" stroke-width="7" opacity=".55"/>
+    <path d="M502 41c13-23 27-38 49-52-3 24-12 42-30 61" fill="#397A2C" stroke="#2B6625" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+</svg>

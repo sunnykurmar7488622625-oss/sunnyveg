@@ -1,0 +1,329 @@
+ <!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VegAI — Quality Intelligence</title>
+  <meta name="description" content="Agricultural vegetable quality inspection and intelligence platform">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='20261203-2') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <svg class="icon-sprite" aria-hidden="true" focusable="false">
+    <symbol id="tomato-mark" viewBox="0 0 24 24">
+      <path fill="#E53935" stroke="#B4232D" stroke-width=".8" d="M12 9.35c-1.54-.92-3.13-1.32-4.84-1.03-3.33.56-5.4 3.05-5.4 6.37 0 4.11 2.77 6.81 6.83 6.81h6.82c4.06 0 6.83-2.7 6.83-6.81 0-3.32-2.07-5.81-5.4-6.37-1.71-.29-3.3.11-4.84 1.03Z"/>
+      <path fill="#6F9B72" d="M12 8.3c-1.17-1.44-3.02-2.14-5.2-2.07.67 1.55 1.97 2.45 3.85 2.65-1.62.11-3.08.75-4.3 1.88 2.54.48 4.43-.13 5.65-1.93 1.22 1.8 3.11 2.41 5.65 1.93-1.22-1.13-2.68-1.77-4.3-1.88 1.88-.2 3.18-1.1 3.85-2.65-2.18-.07-4.03.63-5.2 2.07Z"/>
+      <path d="M12 11.4v7.5M7.1 12.35c1.2.9 1.84 2.24 1.93 4M16.9 12.35c-1.2.9-1.84 2.24-1.93 4" fill="none" stroke="#9E3D1D" stroke-linecap="round" stroke-width=".75" opacity=".8"/>
+    </symbol>
+  </svg>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand" data-view="landing" role="button" tabindex="0" aria-label="Open VegAI home">
+        <div class="brand-mark"><svg class="tomato-brand-icon" aria-hidden="true"><use href="#tomato-mark"></use></svg></div>
+        <div><strong>VegAI</strong><span>Quality Intelligence</span></div>
+      </div>
+      <nav class="nav" aria-label="Primary navigation">
+        <button class="nav-item active" data-view="dashboard"><i data-lucide="layout-dashboard"></i><span>Overview</span></button>
+        <button class="nav-item" data-view="dashboard" data-scroll-to="overviewQualityReport"><i data-lucide="badge-percent"></i><span>Quality report</span></button>
+        <div class="nav-label">Inspection</div>
+        <button class="nav-item" data-view="inspection"><i data-lucide="scan-line"></i><span>New Inspection</span></button>
+        <button class="nav-item" data-view="history"><i data-lucide="history"></i><span>Inspection History</span></button>
+        <button class="nav-item" data-view="vegetables"><i data-lucide="book-open"></i><span>Vegetable Library</span></button>
+        <div class="nav-label">Batch Operations</div>
+        <button class="nav-item" data-view="batches"><i data-lucide="boxes"></i><span>Batch Management</span></button>
+        <div class="nav-label">Storage</div>
+        <button class="nav-item" data-view="storage"><i data-lucide="warehouse"></i><span>Storage Monitoring</span></button>
+        <div class="nav-label">Intelligence</div>
+        <button class="nav-item" data-view="analytics"><i data-lucide="chart-no-axes-combined"></i><span>Analytics & Reports</span></button>
+        <button class="nav-item" data-view="reports"><i data-lucide="file-text"></i><span>Reports</span></button>
+        <button class="nav-item" data-view="alerts"><i data-lucide="bell"></i><span>Alerts</span><b class="notification-dot" id="sidebarAlertCount">3</b></button>
+        <button class="nav-item" data-view="dataset"><i data-lucide="database"></i><span>Dataset</span></button>
+        <div class="nav-label">Verification</div>
+        <button class="nav-item" data-view="verification"><i data-lucide="badge-check"></i><span>Verification</span></button>
+        <button class="nav-item" data-view="disputes"><i data-lucide="scale"></i><span>Quality Disputes</span></button>
+        <button class="nav-item" data-view="qr"><i data-lucide="qr-code"></i><span>QR Records</span></button>
+        <div class="nav-label">Account</div>
+        <button class="nav-item" data-view="profile"><i data-lucide="user-round"></i><span>Profile</span></button>
+        <button class="nav-item" data-view="settings"><i data-lucide="settings-2"></i><span>Settings</span></button>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="profile">
+          <div class="avatar" role="img" aria-label="Profile picture for Arjun Rao">AR</div>
+          <div><strong>Arjun Rao</strong><span>Quality Inspector</span></div>
+          <i data-lucide="chevrons-up-down"></i>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-button menu-button" id="menuButton" aria-label="Open menu"><i data-lucide="menu"></i></button>
+        <button class="icon-button sidebar-toggle" id="collapseSidebarButton" aria-label="Collapse sidebar"><i data-lucide="panel-left-close"></i></button>
+        <div class="page-heading">
+          <small class="breadcrumb" id="breadcrumbs">VegAI / Dashboard</small>
+          <h1 id="pageTitle">Quality Overview</h1>
+          <p id="pageSubtitle">Today, 25 November 2026</p>
+        </div>
+        <div class="top-actions">
+          <button class="icon-button" id="searchButton" aria-label="Search"><i data-lucide="search"></i></button>
+          <button class="icon-button notification-trigger" aria-label="Notifications" data-view="alerts"><i data-lucide="bell"></i><span></span></button>
+          <button class="icon-button profile-trigger" aria-label="Profile" data-view="profile"><i data-lucide="user-round"></i></button>
+          <button class="primary-button" data-view="inspection"><i data-lucide="plus"></i> New inspection</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="view active" id="dashboard-view">
+          <div class="demo-banner"><i data-lucide="flask-conical"></i><span>Live inspection workspace</span><small>Dashboard metrics use saved SQLite inspection records and configured model outputs.</small></div>
+          <section class="overview-quality-report" id="overviewQualityReport" aria-label="Latest saved inspection summary">
+            <article class="panel overview-reference-card">
+              <div class="overview-reference-heading"><div class="dashboard-card-heading"><span class="dashboard-card-icon" aria-hidden="true"><i data-lucide="image"></i></span><div><p class="eyebrow">VISUAL REFERENCE</p><h2>Produce grading in action</h2></div></div><span class="demo-pill">Sample image</span></div>
+              <div class="overview-reference-image"><img src="{{ url_for('static', filename='assets/fruit-grading-reference.jpeg') }}" alt="Illustrative apple grading line with sample grade labels"></div>
+              <p class="overview-reference-note"><i data-lucide="info"></i><span>User-provided reference image for display only. VegAI is not analysing this photo.</span></p>
+            </article>
+            <article class="panel overview-report-card">
+              <div class="overview-report-heading"><div class="dashboard-card-heading"><span class="dashboard-card-icon" aria-hidden="true"><i data-lucide="badge-check"></i></span><div><p class="eyebrow">LATEST INSPECTION</p><h2 id="overviewReportTitle">No completed inspection</h2></div></div><span class="demo-pill" id="overviewReportStatus">Awaiting live data</span></div>
+              <div class="overview-report-main">
+                <div class="overview-report-score">
+                  <div class="overview-quality-ring" id="overviewQualityRing" role="img" aria-label="Quality score unavailable"><div><strong id="overviewReportScore">Unavailable</strong><span id="overviewReportScoreLabel">quality score</span></div></div>
+                  <span class="grade-badge" id="overviewReportGrade">Unavailable</span>
+                </div>
+                <div class="overview-report-defects">
+                <h3>AI visual observations</h3>
+                <div id="overviewReportDefects"></div>
+                <p class="section-note" id="overviewReportDefectNote">Counts appear only when returned by the configured model.</p>
+                </div>
+              </div>
+              <div class="overview-grade-mix">
+              <div class="overview-grade-mix-heading"><strong>Recorded grade mix</strong><small>Configured grades only</small></div>
+                <div class="overview-grade-mix-content">
+                <div class="overview-grade-donut" id="overviewGradeDonut" role="img" aria-label="No configured grade data"><div><strong id="overviewGradeShare">Unavailable</strong><span id="overviewGradeShareLabel">Grade mix</span></div></div>
+                <div class="overview-grade-legend" id="overviewGradeLegend"></div>
+                </div>
+              </div>
+              <p class="overview-report-disclaimer" id="overviewReportDisclaimer">Visual observations require human review. Scores, defect area, and grades are shown only when supported by configured measurements.</p>
+            </article>
+          </section>
+          <div class="metric-grid" id="overviewMetrics"></div>
+          <div class="dashboard-grid">
+            <article class="panel chart-panel">
+              <div class="panel-head"><div class="dashboard-card-heading"><span class="dashboard-card-icon" aria-hidden="true"><i data-lucide="chart-no-axes-combined"></i></span><div><p class="eyebrow">QUALITY TREND</p><h2>Inspection performance</h2></div></div><select id="dashboardPeriod" class="compact-select"><option value="monthly">Monthly</option><option value="weekly">Weekly</option></select></div>
+              <div class="chart-wrap"><canvas id="qualityTrendChart"></canvas></div>
+            </article>
+            <article class="panel">
+              <div class="panel-head"><div class="dashboard-card-heading"><span class="dashboard-card-icon" aria-hidden="true"><i data-lucide="chart-pie"></i></span><div><p class="eyebrow">GRADE MIX</p><h2>Quality distribution</h2></div></div><button class="icon-button subtle" data-view="analytics"><i data-lucide="arrow-up-right"></i></button></div>
+              <div class="grade-content"><div class="donut-wrap"><canvas id="gradeChart"></canvas><div class="donut-center"><strong id="gradeCenter">Unavailable</strong><span>Avg. score</span></div></div><div class="legend" id="gradeLegend"></div></div>
+            </article>
+          </div>
+          <div class="dashboard-grid lower">
+            <article class="panel">
+              <div class="panel-head"><div class="dashboard-card-heading"><span class="dashboard-card-icon" aria-hidden="true"><i data-lucide="history"></i></span><div><p class="eyebrow">RECENT ACTIVITY</p><h2>Latest inspections</h2></div></div><button class="text-button" data-view="history">View all <i data-lucide="arrow-right"></i></button></div>
+              <div class="table-scroll"><table><thead><tr><th>Inspection</th><th>Batch</th><th>Vegetable</th><th>Images analysed</th><th>AI observations</th><th>Human review</th></tr></thead><tbody id="recentInspections"></tbody></table></div>
+            </article>
+            <article class="panel">
+              <div class="panel-head"><div class="dashboard-card-heading"><span class="dashboard-card-icon" aria-hidden="true"><i data-lucide="warehouse"></i></span><div><p class="eyebrow">WATCHLIST</p><h2>Storage risks</h2></div></div><button class="text-button" data-view="storage">View storage <i data-lucide="arrow-right"></i></button></div>
+              <div class="risk-list" id="riskList"></div>
+            </article>
+          </div>
+          <div class="dashboard-grid lower">
+            <article class="panel"><div class="panel-head"><div class="dashboard-card-heading"><span class="dashboard-card-icon" aria-hidden="true"><i data-lucide="boxes"></i></span><div><p class="eyebrow">BATCH OPERATIONS</p><h2>Recent batch records</h2></div></div><button class="text-button" data-view="batches">View batches <i data-lucide="arrow-right"></i></button></div><div class="table-scroll"><table><thead><tr><th>Batch</th><th>Vegetable</th><th>Quantity</th><th>Grade</th></tr></thead><tbody id="overviewBatches"></tbody></table></div></article>
+            <article class="panel"><div class="panel-head"><div class="dashboard-card-heading"><span class="dashboard-card-icon" aria-hidden="true"><i data-lucide="clipboard-check"></i></span><div><p class="eyebrow">HUMAN REVIEW</p><h2>Pending human reviews</h2></div></div><button class="text-button" data-view="history">View reports <i data-lucide="arrow-right"></i></button></div><div class="risk-list" id="pendingVerificationPreview"></div></article>
+            <article class="panel"><div class="panel-head"><div class="dashboard-card-heading"><span class="dashboard-card-icon" aria-hidden="true"><i data-lucide="sprout"></i></span><div><p class="eyebrow">SAVED INSPECTIONS</p><h2>Vegetable-wise summary</h2></div></div></div><div class="table-scroll"><table><thead><tr><th>Vegetable</th><th>Inspections</th><th>Images analysed</th><th>AI observations</th></tr></thead><tbody id="overviewVegetables"></tbody></table></div></article>
+          </div>
+          <article class="panel quick-actions-panel"><div class="panel-head"><div class="dashboard-card-heading"><span class="dashboard-card-icon" aria-hidden="true"><i data-lucide="zap"></i></span><div><p class="eyebrow">SHORTCUTS</p><h2>Quick actions</h2></div></div></div><div class="quick-actions"><button class="secondary-button" data-view="inspection"><i data-lucide="scan-line"></i> Start inspection</button><button class="secondary-button" data-view="batches"><i data-lucide="boxes"></i> Manage batches</button><button class="secondary-button" data-view="storage"><i data-lucide="warehouse"></i> Review storage</button><button class="secondary-button" data-view="analytics"><i data-lucide="chart-no-axes-combined"></i> View analytics</button><button class="secondary-button" data-view="dataset"><i data-lucide="database"></i> Dataset labels</button></div></article>
+        </section>
+
+        <section class="view" id="inspection-view">
+          <div class="inspection-layout">
+            <article class="panel inspection-upload">
+              <div class="panel-head"><div><p class="eyebrow">STEP 1</p><h2>Vegetable image</h2></div><span class="demo-pill">Live API</span></div>
+              <div class="upload-zone" id="uploadZone">
+                <input type="file" id="imageInput" accept="image/*" hidden>
+                <div class="upload-empty" id="uploadEmpty"><div class="upload-icon"><i data-lucide="image-up"></i></div><h3 id="uploadPrompt">Add photo 1</h3><p>PNG or JPG, up to 10 MB per photo</p><button class="secondary-button" id="browseButton"><i data-lucide="folder-open"></i> Add photo</button></div>
+                <div class="preview-wrap" id="previewWrap" hidden><img id="imagePreview" alt="Uploaded produce preview"><div class="preview-actions"><button class="secondary-button" id="replaceButton"><i data-lucide="refresh-cw"></i> Replace photo</button><button class="icon-button danger" id="removeButton" aria-label="Remove image"><i data-lucide="trash-2"></i></button></div></div>
+                <video id="cameraStream" autoplay playsinline hidden></video>
+                <div class="camera-capture" id="cameraCapture" hidden><div class="camera-actions"><button class="secondary-button" id="cameraCancelButton" type="button">Cancel</button><button class="primary-button" id="captureButton" type="button"><i data-lucide="camera"></i> Capture photo</button></div></div>
+              </div>
+              <div class="camera-row"><label class="camera-facing-picker">Phone camera<select id="cameraFacingSelect" aria-label="Choose front or rear phone camera"><option value="environment" selected>Rear camera</option><option value="user">Front camera</option></select></label><button class="secondary-button" id="cameraButton" type="button"><i data-lucide="camera"></i> Open phone camera</button><button class="secondary-button" id="externalCameraButton" type="button"><i data-lucide="bluetooth"></i> Bluetooth / external camera</button><select id="externalCameraSelect" aria-label="Choose a camera visible to this device" hidden><option value="">Select a connected camera</option></select><button class="secondary-button" id="retakeButton" type="button" hidden><i data-lucide="rotate-ccw"></i> Retake photo</button><small class="external-camera-note" id="externalCameraNote" hidden>Phone cameras need browser permission and HTTPS (or localhost). Bluetooth cameras work only when the device exposes them as a video input. Most CCTV streams use Wi-Fi/LAN RTSP or ONVIF, not Bluetooth.</small><button class="secondary-button" id="mobilePairButton" type="button"><i data-lucide="smartphone"></i> Connect mobile phone</button></div>
+              <section class="mobile-pairing-panel" id="mobilePairingPanel" aria-live="polite" hidden>
+                <div class="mobile-pairing-qr"><img id="mobilePairingQr" alt="QR code to pair a phone camera"></div>
+                <div class="mobile-pairing-copy">
+                  <p class="eyebrow">SECURE MOBILE CAMERA</p>
+                  <strong id="mobilePairingState">Creating a pairing link…</strong>
+                  <span id="mobilePairingDetail">Scan this one-time code with your phone.</span>
+                  <span id="mobilePairingCount">0 / 5 photos received</span>
+                  <div class="mobile-pairing-actions">
+                    <a class="text-button" id="mobilePairingLink" target="_blank" rel="noopener noreferrer" hidden>Open phone capture page</a>
+                    <button class="text-button" id="copyMobilePairingLinkButton" type="button" hidden>Copy pairing link</button>
+                    <button class="text-button" id="cancelMobilePairingButton" type="button">Cancel pairing</button>
+                  </div>
+                </div>
+              </section>
+              <div class="photo-gallery">
+                <div class="photo-guidance">
+                  <strong id="photoProgress">0 / 5 photos added</strong>
+                  <span id="photoGuide">Add five produce photos. Each photo is saved in a slot below.</span>
+                </div>
+                <div class="photo-gallery-grid" id="photoGalleryGrid" aria-label="Five uploaded photo slots"></div>
+              </div>
+              <button class="primary-button run-button inspection-analysis-button" id="runInspectionButton" type="submit" form="inspectionForm" aria-describedby="photoProgress photoGuide" disabled><i data-lucide="scan-search"></i> <span id="runInspectionLabel">AI Analysis</span></button>
+            </article>
+            <article class="panel inspection-form">
+              <div class="panel-head"><div><p class="eyebrow">STEP 2</p><h2>Inspection details</h2></div><span class="demo-pill">Live API</span></div>
+              <div class="demo-notice"><i data-lucide="info"></i><span>Images are sent to Google Gemini for visual analysis. Use a paid-tier API key; reports are AI observations and require human review.</span></div>
+              <div class="identification-card" id="identificationCard" hidden>
+                <div class="identification-icon"><i data-lucide="scan-eye"></i></div>
+                <div class="identification-copy"><span>LIVE AI VISUAL REPORT</span><strong id="identifiedVegetable">Waiting for model output</strong><small id="identificationConfidence">No observations are shown until Gemini finishes analysis.</small></div>
+                <div class="identification-controls"><p class="section-note">Visual observations are not confidence scores or certified grades.</p></div>
+              </div>
+              <form id="inspectionForm" novalidate>
+                <div class="form-grid">
+                  <label class="full">Inspection type
+                    <select id="inspectionMode" name="inspectionMode">
+                      <option value="individual">Individual / Farmer · 5 photos required</option>
+                      <option value="centre">Procurement Centre / Batch · 1 photo minimum</option>
+                    </select>
+                  </label>
+                  <label>Batch ID<input name="batchId" id="batchIdInput" placeholder="Enter batch ID" required></label>
+                  <label>Quantity<input name="quantity" type="number" min="1" placeholder="Enter quantity" required><span class="input-unit">kg</span></label>
+                  <label><span id="inspectionLocationLabel">Individual / farm location</span><input name="location" id="inspectionLocation" placeholder="Enter location" required></label>
+                  <label>Inspector type
+                    <select id="inspectorRole" name="inspectorRole" required>
+                      <option value="" selected disabled>Select inspector type</option>
+                      <option value="farmer">Farmer</option>
+                      <option value="inspector">Quality Inspector</option>
+                      <option value="individual-user">Individual User</option>
+                    </select>
+                  </label>
+                  <label class="full">Inspector name<input name="inspector" placeholder="Enter inspector name" required></label>
+                </div>
+              </form>
+            </article>
+          </div>
+          <section class="panel reference-panel" id="inspectionReferencePanel" hidden><div class="panel-head"><div><p class="eyebrow">VISUAL REFERENCE LIBRARY</p><h2 id="inspectionReferenceTitle">Onion defect guide</h2><p class="section-note" id="inspectionReferenceNote">Illustrative visual guide for inspector review; these cards are not image detections.</p></div><label class="reference-picker">Vegetable<select id="inspectionReferenceSelect"><option>Onion</option><option>Tomato</option><option>Green Chilli</option><option>Potato</option></select></label></div><div class="reference-grid" id="inspectionReferenceGrid"></div></section>
+          <article class="analysis-result" id="analysisResult" hidden></article>
+        </section>
+
+        <section class="view" id="analytics-view">
+          <div class="filter-bar">
+            <label>Date range<select id="analyticsRange"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select></label>
+            <label>Vegetable<select id="analyticsVegetable"><option value="all">All vegetables</option><option>Onion</option><option>Tomato</option><option>Green Chilli</option><option>Potato</option></select></label>
+            <label>Grade<select id="analyticsGrade"><option value="all">All grades</option><option>Grade A</option><option>Grade B</option><option>Grade C</option></select></label>
+            <button class="secondary-button" id="analyticsReset"><i data-lucide="rotate-ccw"></i> Reset</button>
+          </div>
+          <div class="toolbar report-toolbar"><span class="section-note" id="analyticsDataNote">Analytics loads completed inspections from saved history.</span><div><button class="secondary-button" data-view="reports"><i data-lucide="files"></i> Inspection reports</button><button class="secondary-button" id="exportAnalyticsButton"><i data-lucide="download"></i> Export CSV</button></div></div>
+          <div class="metric-grid" id="analyticsMetrics"></div>
+          <div class="analytics-grid">
+            <article class="panel wide"><div class="panel-head"><div><p class="eyebrow">TIME SERIES</p><h2>Quality and defect trend</h2></div><div class="segmented" id="trendSegment"><button class="active" data-period="daily">Daily</button><button data-period="weekly">Weekly</button><button data-period="monthly">Monthly</button></div></div><div class="chart-wrap"><canvas id="analyticsTrendChart"></canvas></div></article>
+            <article class="panel"><div class="panel-head"><div><p class="eyebrow">DISTRIBUTION</p><h2>Grade comparison</h2></div></div><div class="chart-wrap small"><canvas id="analyticsGradeChart"></canvas></div></article>
+            <article class="panel"><div class="panel-head"><div><p class="eyebrow">DEFECT INTELLIGENCE</p><h2>Most observed concerns</h2><p class="section-note">Confirmed concern labels from inspection reports.</p></div></div><div class="chart-wrap small"><canvas id="defectChart"></canvas></div></article>
+            <article class="panel wide"><div class="panel-head"><div><p class="eyebrow">VEGETABLE COMPARISON</p><h2>Image coverage by vegetable</h2><p class="section-note">Concern coverage is not measured defect area.</p></div></div><div class="chart-wrap"><canvas id="vegetableChart"></canvas></div></article>
+          </div>
+          <article class="panel"><div class="panel-head"><div><p class="eyebrow">SOURCE INSPECTIONS</p><h2>Inspection reports in this analysis</h2><p class="section-note">Open a saved inspection to view its full image analysis and observation details.</p></div></div><div class="table-scroll"><table><thead><tr><th>Date</th><th>Vegetable</th><th>Batch</th><th>Score</th><th>Grade</th><th>Concern image coverage</th><th></th></tr></thead><tbody id="analyticsInspectionTable"></tbody></table></div></article>
+          <article class="insights-panel"><div class="insights-title"><div class="spark-icon"><i data-lucide="sparkles"></i></div><div><p class="eyebrow">INSPECTION INSIGHTS</p><h2>Analysis Insights</h2></div></div><div class="insight-grid" id="insightGrid"></div></article>
+        </section>
+
+        <section class="view" id="storage-view">
+          <div class="storage-summary" id="storageSummary"></div>
+          <p class="section-note storage-alert-threshold-note">Demo alert rule: High-risk batches, temperature above 18°C or below 5°C, or humidity above 85% or below 55%. Alerts are in-app only; readings are not live.</p>
+          <article class="panel storage-ai-report-panel"><div class="panel-head"><div><p class="eyebrow">IMAGE INSPECTION REPORTS</p><h2>Linked scan reports</h2><p class="section-note">Select a monitored batch to view its linked inspection report. Analysis is illustrative; no real AI model is connected.</p></div><div class="storage-ai-report-controls"><select id="storageBatchSelect" class="compact-select" aria-label="Select monitored storage batch"></select><span class="demo-pill">Demo data</span></div></div><div id="storageInspectionReports" class="storage-ai-report-list"></div></article>
+          <article class="panel"><div class="panel-head"><div><p class="eyebrow">STORAGE INTELLIGENCE</p><h2>Batch deterioration</h2></div></div><div class="chart-wrap"><canvas id="storageChart"></canvas></div></article>
+          <div class="storage-grid" id="storageCards"></div>
+          <article class="panel storage-history-panel"><div class="panel-head"><div><p class="eyebrow">HISTORICAL MONITORING</p><h2>Recent condition timeline</h2></div><span class="demo-pill">Illustrative records</span></div><div id="storageTimeline" class="storage-timeline"></div></article>
+        </section>
+
+        <section class="view" id="batches-view">
+          <div class="toolbar"><div class="search-field"><i data-lucide="search"></i><input id="batchSearch" placeholder="Search batch ID or supplier"></div><select id="batchGradeFilter" class="compact-select" aria-label="Filter by grade"><option value="all">All grades</option><option>Grade A</option><option>Grade B</option><option>Grade C</option></select><select id="batchStatusFilter" class="compact-select" aria-label="Filter by status"><option value="all">All statuses</option><option>Inspected</option><option>Pending</option><option>Review</option></select><select id="batchSort" class="compact-select" aria-label="Sort batches"><option value="newest">Newest first</option><option value="quantity-high">Quantity: high to low</option><option value="quantity-low">Quantity: low to high</option></select><button class="primary-button" id="createBatchButton"><i data-lucide="plus"></i> Create batch</button></div>
+          <article class="panel"><div class="table-scroll"><table><thead><tr><th>Batch</th><th>Vegetable</th><th>Quantity</th><th>Supplier</th><th>Grade</th><th>Status</th><th></th></tr></thead><tbody id="batchTable"></tbody></table></div></article>
+        </section>
+
+        <section class="view" id="history-view">
+          <div class="toolbar"><div class="search-field"><i data-lucide="search"></i><input id="historySearch" placeholder="Search inspection, batch, or vegetable"></div><select id="historyVegetable" class="compact-select"><option value="all">All vegetables</option><option>Onion</option><option>Tomato</option><option>Green Chilli</option><option>Potato</option></select><select id="historyReviewStatus" class="compact-select" aria-label="Filter by human review status"><option value="all">All review statuses</option><option value="pending">Pending review</option><option value="reviewed">Reviewed</option><option value="not_required">Not required</option></select><select id="historyStatus" class="compact-select" aria-label="Filter by inspection status"><option value="all">All inspection statuses</option><option value="completed">Completed</option><option value="processing">Processing</option><option value="uploaded">Uploaded</option><option value="failed">Failed</option><option value="unavailable">Unavailable</option></select><label class="date-filter">From<input id="historyFromDate" type="date" aria-label="History start date"></label><label class="date-filter">To<input id="historyToDate" type="date" aria-label="History end date"></label><select id="historySort" class="compact-select" aria-label="Sort history"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></div>
+          <article class="panel"><div class="panel-head"><div><p class="eyebrow">SAVED INSPECTIONS</p><h2>AI inspection history</h2><p class="section-note" id="historyDataNote" role="status">Loading saved inspection records…</p></div></div><div class="table-scroll"><table><thead><tr><th>Inspection</th><th>Date & time</th><th>Vegetable</th><th>Batch</th><th>Quality score</th><th>Grade</th><th>Images analysed</th><th>AI observations</th><th>Human review</th><th>Inspection status</th><th>AI report</th></tr></thead><tbody id="historyTable"></tbody></table></div></article>
+        </section>
+
+        <section class="view" id="reports-view">
+          <div class="toolbar"><div><h2>Digital inspection reports</h2><p class="section-note" id="reportsDataNote">Saved reports link directly to completed inspection analyses.</p></div><button class="primary-button" id="printReportButton"><i data-lucide="printer"></i> Print report list</button></div>
+          <div class="report-grid" id="reportGrid"></div>
+        </section>
+
+        <section class="view" id="verification-view">
+          <div class="toolbar"><h2>Buyer–seller verification</h2><button class="primary-button" id="newVerificationButton"><i data-lucide="plus"></i> New verification</button></div>
+          <div class="verification-grid" id="verificationGrid"></div>
+        </section>
+
+        <section class="view" id="qr-view">
+          <div class="qr-layout">
+            <article class="panel"><div class="panel-head"><div><p class="eyebrow">DIGITAL RECORD</p><h2>Generate batch QR</h2></div></div><div class="form-grid"><label>Completed inspection<select id="qrBatchSelect"></select></label><label>Vegetable<input id="qrVegetable" readonly></label><label>Quality grade<input id="qrGrade" readonly></label><label>Inspection date<input id="qrDate" readonly></label></div><button class="primary-button" id="generateQrButton"><i data-lucide="qr-code"></i> Generate QR</button><p class="section-note" id="qrStatus" role="status">Choose a completed inspection to generate its QR code.</p></article>
+            <article class="panel qr-preview-card"><div class="qr-ticket"><div class="ticket-brand"><svg class="tomato-brand-icon" aria-hidden="true"><use href="#tomato-mark"></use></svg><strong>VegAI</strong></div><div class="qr-placeholder" id="qrPlaceholder"><i data-lucide="qr-code"></i></div><div class="ticket-info"><strong id="qrTicketBatch">Select an inspection</strong><span id="qrTicketDetails">Completed report QR</span></div></div><div class="qr-ticket-actions"><a class="secondary-button" id="downloadQrButton" hidden><i data-lucide="download"></i> Download QR</a><button class="secondary-button" id="printQrButton"><i data-lucide="printer"></i> Print record</button></div></article>
+          </div>
+        </section>
+
+        <section class="view" id="dataset-view">
+          <div class="demo-banner"><i data-lucide="database"></i><span>Research dataset workspace</span><small>Sample images and saved demo reports only · no connected AI model</small></div>
+          <div class="metric-grid" id="datasetMetrics"></div>
+          <div class="toolbar"><div class="search-field"><i data-lucide="search"></i><input id="datasetSearch" placeholder="Search image or defect"></div><label class="upload-label"><input type="file" id="datasetUpload" accept="image/*" multiple hidden><span class="secondary-button"><i data-lucide="upload"></i> Upload images</span></label></div>
+          <div class="dataset-grid" id="datasetGrid"></div>
+          <article class="panel dataset-history-panel"><div class="panel-head"><div><p class="eyebrow">DATASET HISTORY</p><h2>Recent uploads and label reviews</h2></div></div><div id="datasetHistory" class="dataset-history-list"></div></article>
+        </section>
+
+        <section class="view" id="batch-detail-view"><div class="detail-back-row"><button class="secondary-button" data-view="batches"><i data-lucide="arrow-left"></i> All batches</button></div><div id="batchDetailContent"></div></section>
+        <section class="view" id="storage-details-view"><div class="detail-back-row"><button class="secondary-button" data-view="storage"><i data-lucide="arrow-left"></i> Storage overview</button></div><div id="storageDetailContent"></div></section>
+        <section class="view" id="vegetables-view"><div class="vegetable-overview" id="vegetableCards"></div></section>
+        <section class="view" id="alerts-view"><div class="toolbar"><div><h2>Alerts & notifications</h2><p class="section-note">In-app demo alerts for this browser profile only; no live sensors, email, or SMS are connected.</p></div><button class="secondary-button" id="markAllReadButton"><i data-lucide="check-check"></i> Mark all as read</button></div><div class="filter-bar"><label>Category<select id="alertCategory"><option value="all">All categories</option><option value="inspection">Inspection</option><option value="storage">Storage</option><option value="quality">Quality</option><option value="verification">Verification</option></select></label><label>Read status<select id="alertReadFilter"><option value="all">All alerts</option><option value="unread">Unread</option><option value="read">Read</option></select></label></div><div class="alert-list" id="alertList"></div></section>
+        <section class="view" id="disputes-view"><div class="toolbar"><div><h2>Quality dispute records</h2><p class="section-note">Sample buyer–seller records with linked inspection evidence.</p></div><button class="primary-button" id="newDisputeButton"><i data-lucide="plus"></i> Record dispute</button></div><div class="dispute-grid" id="disputeGrid"></div></section>
+        <section class="view" id="profile-view"><article class="panel account-panel"><div class="panel-head"><div><p class="eyebrow">ACCOUNT</p><h2>User profile</h2></div><span class="demo-pill">Local demo profile</span></div><form id="profileForm" class="form-grid"><div class="profile-picture-editor full"><div class="profile-picture-preview-wrap"><div class="profile-picture-preview" id="profilePhotoPreview" role="img" aria-label="Profile picture for Arjun Rao">AR</div><span class="profile-picture-camera" aria-hidden="true"><i data-lucide="camera"></i></span></div><div class="profile-picture-copy"><strong>Profile picture</strong><p>Choose a clear photo. It is resized and stored in this browser.</p><input id="profilePhotoInput" type="file" accept="image/*" hidden><div class="profile-picture-actions"><button class="secondary-button" id="chooseProfilePhoto" type="button"><i data-lucide="image-up"></i> Change photo</button><button class="text-button" id="removeProfilePhoto" type="button">Remove</button></div></div></div><label>Full name<input name="name" value="Arjun Rao" required></label><label>Email<input name="email" type="email" value="arjun.rao@example.com" required></label><label>Phone<input name="phone" type="tel" value="+91 98765 43210"></label><label>User role<select name="role"><option>Inspector</option><option>Admin</option><option>Farmer</option><option>Buyer</option><option>Storage Manager</option></select></label><label class="full">Organization<input name="organization" value="Nasik Procurement Centre"></label><div class="form-actions full"><button class="primary-button" type="submit"><i data-lucide="save"></i> Save profile</button><button class="secondary-button" type="button" data-view="settings">Account settings</button></div></form></article></section>
+        <section class="view" id="settings-view"><div class="settings-grid"><article class="panel"><div class="panel-head"><div><p class="eyebrow">PREFERENCES</p><h2>Notifications</h2></div></div><label class="setting-row"><span><strong>Inspection updates</strong><small>Completion and review status</small></span><input type="checkbox" checked></label><label class="setting-row"><span><strong>Storage alerts</strong><small>Illustrative temperature and humidity warnings</small></span><input type="checkbox" checked></label><label class="setting-row"><span><strong>Quality deterioration</strong><small>Sample batch change notifications</small></span><input type="checkbox" checked></label><button class="primary-button" id="saveSettingsButton"><i data-lucide="save"></i> Save preferences</button></article><article class="panel"><div class="panel-head"><div><p class="eyebrow">SECURITY</p><h2>Password & session</h2></div></div><form id="passwordForm" class="form-grid"><label class="full">Current password<input name="currentPassword" type="password" required></label><label>New password<input name="newPassword" type="password" minlength="8" required></label><label>Confirm password<input name="confirmPassword" type="password" minlength="8" required></label><div class="form-actions full"><button class="primary-button" type="submit">Update password</button><button class="secondary-button" type="button" data-view="landing">Sign out</button></div></form><p class="section-note">Demo only: credentials are not sent to or stored by a server.</p></article></div></section>
+        <section class="view" id="landing-view">
+          <header class="landing-nav"><div class="landing-brand"><span class="brand-mark"><svg class="tomato-brand-icon" aria-hidden="true"><use href="#tomato-mark"></use></svg></span><span><strong>VegAI</strong><small>Quality Intelligence</small></span></div><nav><button data-view="dashboard" class="text-button">Platform</button><button data-view="vegetables" class="text-button">Vegetables</button><button data-view="login" class="secondary-button">Log in</button><button data-view="register" class="primary-button">Get started</button></nav></header>
+          <section class="landing-hero"><div class="landing-copy"><span class="demo-pill">AGRICULTURAL QUALITY INTELLIGENCE</span><h2>Intelligent Vegetable Quality. <em>Smarter Agricultural Decisions.</em></h2><p>Bring inspection, batch operations and storage quality into one clear workspace for farmers, buyers and procurement teams.</p><div class="landing-actions"><button class="primary-button" data-view="register">Get started <i data-lucide="arrow-right"></i></button><button class="secondary-button" data-view="dashboard">Explore platform</button></div><small>Frontend demonstration · sample data only · no connected AI model</small></div><div class="landing-visual"><img class="landing-inspection-image" src="{{ url_for('static', filename='assets/auth-inspection-photo.jpg') }}" alt="VegAI tomato inspection displayed on a phone and laptop" loading="eager"></div></section>
+          <section class="landing-how"><div class="landing-section-heading"><span class="eyebrow">HOW IT WORKS</span><h2>A clear path from produce to a shareable quality record</h2></div><div class="landing-steps"><article><span>01</span><h3>Capture the produce</h3><p>Upload an image or use the camera. Individual mode guides five-angle capture.</p></article><article><span>02</span><h3>Review the demo analysis</h3><p>See transparent illustrative quality data, defect percentages and recommendations.</p></article><article><span>03</span><h3>Save and coordinate</h3><p>Keep a local report with the batch record, history and human review workflow.</p></article></div></section>
+          <section class="landing-vegetables"><div class="landing-section-heading"><span class="eyebrow">SUPPORTED PRODUCE</span><h2>One workspace for essential vegetable categories</h2></div><div class="supported-vegetable-list"><span>Onion</span><span>Tomato</span><span>Green Chilli</span><span>Potato</span><button class="text-button" data-view="vegetables">Explore reference library <i data-lucide="arrow-right"></i></button></div></section>
+          <section class="landing-capabilities"><div class="landing-section-heading"><span class="eyebrow">ONE CONNECTED WORKFLOW</span><h2>From the first photo to a clear quality record</h2></div><div class="capability-grid"><article><i data-lucide="scan-line"></i><h3>Guided inspection</h3><p>Capture five views or use a quick batch photo and review an explicitly labelled demo result.</p></article><article><i data-lucide="boxes"></i><h3>Batch intelligence</h3><p>Keep quality grades, supplier details, records and QR-ready batch summaries together.</p></article><article><i data-lucide="warehouse"></i><h3>Storage awareness</h3><p>Review sample storage histories, conditions, and early-warning recommendations.</p></article><article><i data-lucide="badge-check"></i><h3>Human verification</h3><p>Support buyer–seller reviews with inspection evidence and dispute records.</p></article></div></section>
+          <section class="landing-benefits"><div><span class="eyebrow">BUILT FOR THE SUPPLY CHAIN</span><h2>Useful quality context for every partner</h2></div><div class="benefit-list"><p><strong>Farmers</strong><span>Understand produce condition with a guided, transparent inspection experience.</span></p><p><strong>Buyers</strong><span>Compare batches and keep a consistent record for procurement decisions.</span></p><p><strong>Procurement centres</strong><span>Coordinate inspections, reporting and human review in one workspace.</span></p><p><strong>Storage operators</strong><span>Explore illustrative condition trends and preservation recommendations.</span></p></div></section>
+          <footer class="landing-footer"><strong>VegAI · Quality Intelligence</strong><span>Frontend prototype. All AI, score and sensor outputs are illustrative.</span><button class="text-button" data-view="login">Demo sign in</button></footer>
+        </section>
+        <section class="view auth-view" id="login-view">
+          <aside class="auth-promo">
+            <div class="auth-promo-brand"><span class="brand-mark"><svg class="tomato-brand-icon" aria-hidden="true"><use href="#tomato-mark"></use></svg></span><span><strong>VegAI</strong><small>Quality Intelligence</small></span></div>
+            <div class="auth-promo-copy"><span class="eyebrow">AGRICULTURAL QUALITY INTELLIGENCE</span><h1>Intelligent Vision,<br>Accurate Quality,<br>Smarter Agriculture</h1><ul class="auth-features"><li><i data-lucide="scan-eye"></i> Real-time detection</li><li><i data-lucide="badge-check"></i> Quality grading</li><li><i data-lucide="file-check-2"></i> Trusted reports</li></ul></div>
+            <figure class="auth-preview"><img class="auth-preview-image" src="{{ url_for('static', filename='assets/auth-inspection-photo.jpg') }}" alt="VegAI tomato inspection displayed on a phone and laptop"></figure>
+          </aside>
+          <div class="auth-panel"><button class="text-button auth-back" data-view="landing"><i data-lucide="arrow-left"></i> Back to home</button><article class="panel auth-card"><h2>Welcome back</h2><p class="auth-intro">Sign in to your VegAI demonstration</p><form id="loginForm"><label>Email address<input name="email" type="email" placeholder="you@organization.com" required></label><label>Password<input name="password" type="password" minlength="8" required></label><button type="button" class="text-button forgot-link" data-view="forgot-password">Forgot password?</button><button class="primary-button auth-submit" type="submit">Sign in</button></form><p>New to VegAI? <button class="text-button" data-view="register">Create an account</button></p><small>Demo interface only. No account is created or authenticated.</small></article></div>
+        </section>
+        <section class="view auth-view" id="register-view">
+          <aside class="auth-promo">
+            <div class="auth-promo-brand"><span class="brand-mark"><svg class="tomato-brand-icon" aria-hidden="true"><use href="#tomato-mark"></use></svg></span><span><strong>VegAI</strong><small>Quality Intelligence</small></span></div>
+            <div class="auth-promo-copy"><span class="eyebrow">AGRICULTURAL QUALITY INTELLIGENCE</span><h1>Intelligent Vision,<br>Accurate Quality,<br>Smarter Agriculture</h1><ul class="auth-features"><li><i data-lucide="scan-eye"></i> Real-time detection</li><li><i data-lucide="badge-check"></i> Quality grading</li><li><i data-lucide="file-check-2"></i> Trusted reports</li></ul></div>
+            <figure class="auth-preview"><img class="auth-preview-image" src="{{ url_for('static', filename='assets/auth-inspection-photo.jpg') }}" alt="VegAI tomato inspection displayed on a phone and laptop"></figure>
+          </aside>
+          <div class="auth-panel"><button class="text-button auth-back" data-view="landing"><i data-lucide="arrow-left"></i> Back to home</button><article class="panel auth-card"><h2>Create your account</h2><p class="auth-intro">Set up a local demonstration profile</p><form id="registerForm" class="form-grid"><label>Full name<input name="name" required></label><label>Email address<input name="email" type="email" required></label><label>Phone<input name="phone" type="tel" required></label><label>User role<select name="role" required><option value="">Select role</option><option>Admin</option><option>Inspector</option><option>Farmer</option><option>Buyer</option><option>Storage Manager</option></select></label><label>Password<input name="password" type="password" minlength="8" required></label><label>Confirm password<input name="confirmPassword" type="password" minlength="8" required></label><button class="primary-button auth-submit full" type="submit">Create demo profile</button></form><p>Already have a profile? <button class="text-button" data-view="login">Log in</button></p><small>No credentials are transmitted or stored.</small></article></div>
+        </section>
+        <section class="view auth-view" id="forgot-password-view">
+          <aside class="auth-promo">
+            <div class="auth-promo-brand"><span class="brand-mark"><svg class="tomato-brand-icon" aria-hidden="true"><use href="#tomato-mark"></use></svg></span><span><strong>VegAI</strong><small>Quality Intelligence</small></span></div>
+            <div class="auth-promo-copy"><span class="eyebrow">AGRICULTURAL QUALITY INTELLIGENCE</span><h1>Intelligent Vision,<br>Accurate Quality,<br>Smarter Agriculture</h1><ul class="auth-features"><li><i data-lucide="scan-eye"></i> Real-time detection</li><li><i data-lucide="badge-check"></i> Quality grading</li><li><i data-lucide="file-check-2"></i> Trusted reports</li></ul></div>
+            <figure class="auth-preview"><img class="auth-preview-image" src="{{ url_for('static', filename='assets/auth-inspection-photo.jpg') }}" alt="VegAI tomato inspection displayed on a phone and laptop"></figure>
+          </aside>
+          <div class="auth-panel"><button class="text-button auth-back" data-view="landing"><i data-lucide="arrow-left"></i> Back to home</button><article class="panel auth-card"><h2>Reset your password</h2><p class="auth-intro">Demo-only recovery form</p><form id="forgotPasswordForm"><label>Email address<input name="email" type="email" required></label><button class="primary-button auth-submit" type="submit">Send recovery instructions</button></form><p><button class="text-button" data-view="login">Return to sign in</button></p><small>This demonstration does not send email or alter credentials.</small></article></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head"><h2 id="modalTitle">Create batch</h2><button class="icon-button" id="closeModal" aria-label="Close"><i data-lucide="x"></i></button></div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status"><i data-lucide="circle-check"></i><span>Saved successfully</span></div>
+  <script src="{{ url_for('static', filename='app.js', v='20261203-mobile-pairing-1') }}"></script>
+</body>
+</html>
+   
