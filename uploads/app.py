@@ -24,7 +24,7 @@ from werkzeug.utils import secure_filename
 if __package__ in {None, ""}:                    
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from uploads.calculation import calculate_observation_metrics
+from uploads.calculation import calculate_characteristic_metrics
 from uploads.config import BASE_DIR, Settings
 from uploads.detection import DetectionService
 from uploads.detection import ModelUnavailableError
@@ -123,8 +123,6 @@ def create_app(
         max_image_bytes=settings.max_image_bytes,
         max_image_pixels=settings.max_image_pixels,
         image_max_side=settings.image_max_side,
-        grade_a_min_score=settings.grade_a_min_score,
-        grade_b_min_score=settings.grade_b_min_score,
     )
     app.extensions["vegai_repository"] = repository
     app.extensions["vegai_pairing_store"] = pairing_store
@@ -176,12 +174,12 @@ def create_app(
             database_state = {"available": True}
         except DatabaseUnavailableError as error:
             database_state = {"available": False, "reason": str(error)}
-
-        model_state = detector.readiness()
-        segmentation_state = segmenter.readiness()
-        vision_state = vision_service.readiness()
+                                                                  
+        model_state = detector.readiness()  
+        segmentation_state = segmenter.readiness()  
+        vision_state = vision_service.readiness() 
         service_ready = database_state["available"] and vision_state["available"]
-        return jsonify(
+        return jsonify( 
             {
                 "status": "ready" if service_ready else "degraded",
                 "service": "AI Inspection Backend",
@@ -191,16 +189,9 @@ def create_app(
                 "detection_model": model_state,
                 "segmentation_model": segmentation_state,
                 "quality_scoring": {
-                    "available": (
-                        vision_state["available"]
-                        or settings.quality_score_area_weight is not None
-                    ),
-                    "observation_score_available": vision_state["available"],
-                    "area_weight_configured": settings.quality_score_area_weight is not None,
-                    "grade_thresholds_configured": (
-                        settings.grade_a_min_score is not None
-                        and settings.grade_b_min_score is not None
-                    ),
+                    "available": vision_state["available"],
+                    "system": "characteristic_weighted_score",
+                    "provisional": True,
                 },
             }
         )
@@ -806,8 +797,6 @@ def create_app(
             repository,
             inspection_id,
             "status",
-            settings.grade_a_min_score,
-            settings.grade_b_min_score,
         )
 
     @app.get("/api/inspection/<inspection_id>/result")
@@ -816,8 +805,6 @@ def create_app(
             repository,
             inspection_id,
             "result",
-            settings.grade_a_min_score,
-            settings.grade_b_min_score,
         )
         if isinstance(response, tuple):
             return response
@@ -842,11 +829,7 @@ def create_app(
         except DatabaseUnavailableError as error:
             return _error_response(str(error), "database_unavailable", 503)
         records = [
-            _with_observation_metrics(
-                record,
-                settings.grade_a_min_score,
-                settings.grade_b_min_score,
-            )
+            _with_characteristic_metrics(record)
             for record in records
         ]
         return jsonify(
@@ -872,8 +855,6 @@ def create_app(
             repository,
             inspection_id,
             "result",
-            settings.grade_a_min_score,
-            settings.grade_b_min_score,
         )
         return response
 
@@ -1021,8 +1002,6 @@ def _get_inspection(
     repository,
     inspection_id: str,
     purpose: str,
-    grade_a_min_score: float,
-    grade_b_min_score: float,
 ):
     if not _is_inspection_id(inspection_id):
         return _error_response("Invalid inspection ID", "invalid_inspection_id", 400)
@@ -1038,15 +1017,11 @@ def _get_inspection(
             for key in ("inspection_id", "status", "progress", "error", "created_at", "started_at", "completed_at")
         }
         return jsonify({"success": True, "data": to_json_compatible(data)})
-    record = _with_observation_metrics(record, grade_a_min_score, grade_b_min_score)
+    record = _with_characteristic_metrics(record)
     return jsonify({"success": True, "data": to_json_compatible(record)})
 
 
-def _with_observation_metrics(
-    record: dict[str, Any],
-    grade_a_min_score: float,
-    grade_b_min_score: float,
-) -> dict[str, Any]:
+def _with_characteristic_metrics(record: dict[str, Any]) -> dict[str, Any]:
     if record.get("status") != "completed":
         return record
     report = record.get("inspection_report")
@@ -1055,16 +1030,13 @@ def _with_observation_metrics(
         return record
     existing_metrics = record.get("metrics")
     metrics = dict(existing_metrics) if isinstance(existing_metrics, dict) else {}
-    metrics.update(calculate_observation_metrics(image_reports))
+    metrics.update(calculate_characteristic_metrics(image_reports))
     metrics["grade_thresholds"] = {
-        "grade_a_min_score": grade_a_min_score,
-        "grade_b_min_score": grade_b_min_score,
+        "grade_a_above": 90,
+        "grade_b_min_score": 80,
+        "grade_c_min_score": 70,
     }
-    grade = assign_grade(
-        metrics["quality_score"],
-        grade_a_min_score,
-        grade_b_min_score,
-    )
+    grade = assign_grade(metrics["quality_score"])
     return {**record, "metrics": metrics, **grade}
 
 

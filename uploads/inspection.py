@@ -3,7 +3,7 @@ from typing import Any
 
 import cv2
 
-from .calculation import calculate_observation_metrics
+from .calculation import calculate_characteristic_metrics
 from .grading import assign_grade
 from .preprocessing import ImageValidationError, preprocess_image
 from .sqlite import InspectionNotFoundError, InspectionRepository
@@ -18,16 +18,12 @@ class InspectionService:
         max_image_bytes: int,
         max_image_pixels: int,
         image_max_side: int,
-        grade_a_min_score: float,
-        grade_b_min_score: float,
     ) -> None:
         self.repository = repository
         self.vision_service = vision_service
         self.max_image_bytes = max_image_bytes
         self.max_image_pixels = max_image_pixels
         self.image_max_side = image_max_side
-        self.grade_a_min_score = grade_a_min_score
-        self.grade_b_min_score = grade_b_min_score
 
     def process(self, inspection_id: str) -> None:
         inspection = self.repository.get_inspection(inspection_id, include_private_paths=True)
@@ -91,12 +87,8 @@ class InspectionService:
             }
             for image in image_results
         ]
-        observation_metrics = calculate_observation_metrics(report_images)
-        grade = assign_grade(
-            observation_metrics["quality_score"],
-            self.grade_a_min_score,
-            self.grade_b_min_score,
-        )
+        characteristic_metrics = calculate_characteristic_metrics(report_images)
+        grade = assign_grade(characteristic_metrics["quality_score"])
         self.repository.update_inspection(
             inspection_id,
             {
@@ -106,10 +98,11 @@ class InspectionService:
                 "metrics": {
                     "total_images": len(image_results),
                     "total_images_processed": len(image_results),
-                    **observation_metrics,
+                    **characteristic_metrics,
                     "grade_thresholds": {
-                        "grade_a_min_score": self.grade_a_min_score,
-                        "grade_b_min_score": self.grade_b_min_score,
+                        "grade_a_above": 90,
+                        "grade_b_min_score": 80,
+                        "grade_c_min_score": 70,
                     },
                 },
                 **grade,
@@ -120,16 +113,11 @@ class InspectionService:
                     "human_review_required": True,
                     "review_status": "pending",
                     "limitations": (
-                        "The quality score is calculated from the percentage of "
-                        "assessed images with at least one observed note marked as a "
-                        "concern. Uncertain notes and positive or neutral traits are "
-                        "excluded from the score. Healthy and concern percentages are "
-                        "image coverage, not pixel area or produce quantity. Freshness, "
-                        "size, and uniformity metrics use only explicit visual "
-                        "assessments. Grade thresholds are A >= "
-                        f"{self.grade_a_min_score}% and B >= {self.grade_b_min_score}%. "
-                        "This is not a food-safety assessment or certified agricultural "
-                        "grade."
+                        "The quality score is calculated only from validated or "
+                        "explicitly estimated vegetable characteristic counts. "
+                        "Observation estimates are not verified detection counts. "
+                        "Grade thresholds are provisional and this is not a "
+                        "food-safety assessment or certified agricultural grade."
                     ),
                 },
                 "completed_at": _utc_now(),
@@ -178,10 +166,8 @@ class InspectionService:
                 "error": None,
             }
         )
-        return result
-
-
-def _utc_now():
+        return result  
+def _utc_now(): 
     from datetime import datetime, timezone
 
     return datetime.now(timezone.utc)
@@ -195,3 +181,4 @@ def _error_code(error: Exception) -> str:
     if isinstance(error, ImageValidationError):
         return "invalid_image"
     return "image_processing_failed"
+

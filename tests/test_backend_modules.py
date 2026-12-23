@@ -10,7 +10,10 @@ import pytest
 from PIL import Image
 
 from uploads.app import create_app
-from uploads.calculation import calculate_inspection_metrics, calculate_observation_metrics
+from uploads.calculation import (
+    calculate_characteristic_metrics,
+    calculate_inspection_metrics,
+)
 from uploads.config import Settings
 from uploads.grading import assign_grade
 from uploads.preprocessing import ImageValidationError, preprocess_image
@@ -512,7 +515,7 @@ def test_inspection_qr_rejects_missing_or_incomplete_inspections(backend):
     assert incomplete_response.json["error"]["code"] == "inspection_not_completed"
 
 
-def test_gemini_inspection_calculates_score_from_observation_coverage(tmp_path: Path):
+def test_gemini_inspection_returns_unavailable_for_unsupported_tomato_profile(tmp_path: Path):
     settings = replace(
         Settings.from_env(),
         upload_folder=tmp_path / "inspection_images",
@@ -534,7 +537,7 @@ def test_gemini_inspection_calculates_score_from_observation_coverage(tmp_path: 
     assert health_response.json["vision_model"]["available"] is True
     assert health_response.json["detection_model"]["available"] is False
     assert health_response.json["quality_scoring"]["available"] is True
-    assert health_response.json["quality_scoring"]["observation_score_available"] is True
+    assert health_response.json["quality_scoring"]["system"] == "characteristic_weighted_score"
 
     upload_response = client.post(
         "/api/inspection/upload",
@@ -562,17 +565,14 @@ def test_gemini_inspection_calculates_score_from_observation_coverage(tmp_path: 
     result = result_response.json["data"]
     assert result["status"] == "completed"
     assert result["vegetable_type"] == "Tomato"
-    assert result["metrics"]["quality_score"] == 50
-    assert result["metrics"]["quality_score_status"] == "observation_coverage_score"
+    assert result["metrics"]["quality_score"] is None
+    assert result["metrics"]["quality_score_status"] == "unavailable_profile_not_configured"
     assert result["metrics"]["total_images"] == 2
     assert result["metrics"]["total_images_processed"] == 2
-    assert result["metrics"]["assessed_image_count"] == 2
-    assert result["metrics"]["observed_concern_image_count"] == 1
-    assert result["metrics"]["observation_label_percentages"] == [
-        {"label": "Discoloration", "image_count": 2, "percentage": 100.0}
-    ]
-    assert result["quality_grade"] == "Grade C"
-    assert result["grading_status"] == "graded_with_configured_thresholds"
+    assert result["metrics"]["total_classified_items"] == 0
+    assert result["metrics"]["characteristic_counts"] == {}
+    assert result["quality_grade"] is None
+    assert result["grading_status"] == "unavailable_score_not_calculated"
     assert result["images"][0]["detections"] == []
     assert result["images"][0]["vision_report"]["observations"][0]["status"] == "observed"
     assert result["inspection_report"]["human_review_required"] is True
@@ -593,10 +593,10 @@ def test_gemini_inspection_calculates_score_from_observation_coverage(tmp_path: 
         "quality_score_status": "ai_visual_estimate_surface_only",
     }
     legacy_result = client.get(f"/api/inspection/{inspection_id}/result")
-    assert legacy_result.json["data"]["metrics"]["quality_score"] == 50
+    assert legacy_result.json["data"]["metrics"]["quality_score"] is None
     history = client.get("/api/inspection/history").json["data"]
     legacy_history_record = next(item for item in history if item["inspection_id"] == inspection_id)
-    assert legacy_history_record["metrics"]["quality_score"] == 50
+    assert legacy_history_record["metrics"]["quality_score"] is None
 
 
 def test_gemini_client_requires_key_before_image_analysis():
@@ -637,131 +637,107 @@ def test_quality_calculation_and_grade_stay_unavailable_without_configuration():
     )
 
     assert metrics["total_images_processed"] == 1
-    assert metrics["total_detected_defects"] == 1
+    assert metrics["total_detected_defects"] is None
     assert metrics["defect_area_percentage"] is None
     assert metrics["quality_score"] is None
-    assert metrics["healthy_count"] is None
-    assert metrics["defective_count"] is None
-    assert assign_grade(None, None, None) == {
+    assert assign_grade(None) == {
         "quality_grade": None,
         "grading_status": "unavailable_score_not_calculated",
     }
 
 
-def test_observation_percentages_use_unique_assessed_image_coverage():
-    metrics = calculate_observation_metrics(
+def test_onion_characteristic_counts_are_aggregated():
+    metrics = calculate_characteristic_metrics(
         [
             {
                 "image_id": "image-1",
-                "vegetable_type": "Tomato",
-                "observations": [
-                    {"label": "Rotten", "status": "observed", "is_concern": True},
-                    {"label": "Rotten", "status": "observed", "is_concern": True},
-                    {"label": "Damage", "status": "uncertain", "is_concern": True},
-                ],
+                "vegetable_type": "Onion",
+                "total_classified_items": 85,
+                "healthy_count": 85,
+                "sprouted_count": 0,
+                "damaged_count": 0,
+                "rotten_count": 0,
+                "count_basis": "verified_detection",
             },
             {
                 "image_id": "image-2",
-                "vegetable_type": "Tomato",
-                "observations": [
-                    {"label": "rotten", "status": "uncertain", "is_concern": True}
-                ],
-            },
-            {
-                "image_id": "image-3",
-                "vegetable_type": "Unknown",
-                "observations": [
-                    {"label": "Rotten", "status": "observed", "is_concern": True}
-                ],
+                "vegetable_type": "Onion",
+                "total_classified_items": 15,
+                "healthy_count": 0,
+                "sprouted_count": 5,
+                "damaged_count": 7,
+                "rotten_count": 3,
+                "count_basis": "verified_detection",
             },
         ]
     )
 
-    assert metrics["assessed_image_count"] == 2
-    assert metrics["observed_concern_image_count"] == 1
-    assert metrics["quality_score"] == 50
-    assert metrics["observation_label_percentages"] == [
-        {"label": "Damage", "image_count": 1, "percentage": 50.0},
-        {"label": "Rotten", "image_count": 2, "percentage": 100.0},
-    ]
-    unavailable = calculate_observation_metrics(
+    assert metrics["total_classified_items"] == 100
+    assert metrics["characteristic_counts"] == {"healthy": 85, "sprouted": 5, "damaged": 7, "rotten": 3}
+    assert metrics["characteristic_percentages"] == {"healthy": 85.0, "sprouted": 5.0, "damaged": 7.0, "rotten": 3.0}
+    assert metrics["weighted_defect_score"] == 7.5
+    assert metrics["quality_score"] == 92.5
+    unavailable = calculate_characteristic_metrics(
         [{"image_id": "unknown", "vegetable_type": "Unknown", "observations": []}]
     )
     assert unavailable["quality_score"] is None
-    unclassified = calculate_observation_metrics(
-        [
-            {
-                "image_id": "legacy",
-                "vegetable_type": "Tomato",
-                "observations": [{"label": "Stem presence", "status": "observed"}],
-            }
-        ]
-    )
-    assert unclassified["quality_score"] is None
-    assert unclassified["quality_score_status"] == "unavailable_concern_classification_missing"
 
 
-def test_grade_requires_ordered_configured_thresholds():
-    assert assign_grade(88, 90, 70)["quality_grade"] == "Grade B"
-    with pytest.raises(ValueError, match="at least"):
-        assign_grade(88, 70, 90)
+@pytest.mark.parametrize(
+    ("score", "grade"),
+    [
+        (100, "Grade A"),
+        (90.5, "Grade A"),
+        (90, "Grade B"),
+        (80, "Grade B"),
+        (79.99, "Grade C"),
+        (70, "Grade C"),
+        (69.99, "Grade D"),
+        (50, "Grade D"),
+    ],
+)
+def test_characteristic_grade_boundaries(score, grade):
+    assert assign_grade(score)["quality_grade"] == grade
 
 
-def test_observation_metrics_calculate_explicit_percentages_without_claiming_area():
-    metrics = calculate_observation_metrics(
-        [
-            {
-                "image_id": "image-1",
-                "vegetable_type": "Tomato",
-                "freshness_status": "fresh",
-                "size_category": "small",
-                "uniformity_status": "uniform",
-                "observations": [],
-            },
-            {
-                "image_id": "image-2",
-                "vegetable_type": "Tomato",
-                "freshness_status": "concerning",
-                "size_category": "large",
-                "uniformity_status": "non_uniform",
-                "observations": [
-                    {"label": "Rotten", "status": "observed", "is_concern": True}
-                ],
-            },
-            {
-                "image_id": "image-3",
-                "vegetable_type": "Tomato",
-                "freshness_status": "not_assessed",
-                "size_category": "not_assessed",
-                "uniformity_status": "not_assessed",
-                "observations": [
-                    {"label": "Freshness", "status": "uncertain", "is_concern": True},
-                    {"label": "Size: Medium", "status": "uncertain", "is_concern": True},
-                    {"label": "Uniformity", "status": "uncertain", "is_concern": True},
-                ],
-            },
-        ]
-    )
-
-    assert metrics["quality_score"] == 66.7
-    assert metrics["healthy_image_coverage_percentage"] == 66.7
-    assert metrics["observed_concern_image_percentage"] == 33.3
-    assert metrics["freshness_percentage"] == 50.0
-    assert metrics["freshness_assessed_image_count"] == 2
-    assert metrics["size_category_distribution"] == [
-        {"category": "Small", "image_count": 1, "percentage": 50.0},
-        {"category": "Medium", "image_count": 0, "percentage": 0.0},
-        {"category": "Large", "image_count": 1, "percentage": 50.0},
+def test_weighted_characteristic_score_cases():
+    cases = [
+        ({"healthy": 100, "sprouted": 0, "damaged": 0, "rotten": 0}, 100),
+        ({"healthy": 85, "sprouted": 5, "damaged": 7, "rotten": 3}, 92.5),
+        ({"healthy": 70, "sprouted": 10, "damaged": 10, "rotten": 10}, 83),
+        ({"healthy": 40, "sprouted": 20, "damaged": 20, "rotten": 20}, 66),
     ]
-    assert metrics["size_assessed_image_count"] == 2
-    assert metrics["uniformity_rating_score"] == 50.0
-    assert metrics["uniformity_assessed_image_count"] == 2
-    assert metrics["marketability_index_percentage"] == 66.7
-    assert "defect_area_percentage" not in metrics
+    for counts, expected_score in cases:
+        total = sum(counts.values())
+        metrics = calculate_characteristic_metrics(
+            [{
+                "vegetable_type": "Onion",
+                "total_classified_items": total,
+                "healthy_count": counts["healthy"],
+                "sprouted_count": counts["sprouted"],
+                "damaged_count": counts["damaged"],
+                "rotten_count": counts["rotten"],
+                "count_basis": "verified_detection",
+            }]
+        )
+        assert metrics["quality_score"] == expected_score
+
+    empty = calculate_characteristic_metrics(
+        [{
+            "vegetable_type": "Onion",
+            "total_classified_items": 0,
+            "healthy_count": 0,
+            "sprouted_count": 0,
+            "damaged_count": 0,
+            "rotten_count": 0,
+            "count_basis": "unavailable",
+        }]
+    )
+    assert empty["quality_score"] is None
 
 
-def test_legacy_observation_labels_produce_only_explicit_detail_percentages():
-    metrics = calculate_observation_metrics(
+def test_legacy_observation_records_have_no_characteristic_score():
+    metrics = calculate_characteristic_metrics(
         [
             {
                 "image_id": "image-1",
@@ -784,9 +760,8 @@ def test_legacy_observation_labels_produce_only_explicit_detail_percentages():
         ]
     )
 
-    assert metrics["freshness_percentage"] == 50.0
-    assert metrics["size_assessed_image_count"] == 2
-    assert metrics["uniformity_rating_score"] == 50.0
+    assert metrics["quality_score"] is None
+    assert metrics["quality_score_status"] == "unavailable_no_classified_items"
 
 
 def test_sqlite_persists_inspection_images_and_detection_results(tmp_path: Path):
@@ -1140,4 +1115,63 @@ def test_dashboard_metrics_recalculates_legacy_visual_scores_from_observations(
 
     metrics = repository.dashboard_metrics()
 
-    assert metrics["average_quality_score"] == 50
+    assert metrics["average_quality_score"] is None
+
+
+def test_green_chilli_characteristic_profile():
+    metrics = calculate_characteristic_metrics(
+        [{
+            "vegetable_type": "Green Chilli",
+            "total_classified_items": 100,
+            "healthy_count": 70,
+            "spotted_count": 10,
+            "wrinkled_count": 10,
+            "rotten_count": 10,
+            "count_basis": "observation_estimate",
+        }]
+    )
+
+    assert metrics["quality_score"] == 82
+    assert metrics["weighted_defect_score"] == 18
+    assert metrics["characteristic_percentages"] == {
+        "healthy": 70.0,
+        "spotted": 10.0,
+        "wrinkled": 10.0,
+        "rotten": 10.0,
+    }
+    assert metrics["count_basis"] == "observation_estimate"
+
+
+@pytest.mark.parametrize(
+    "field",
+    ["healthy_count", "sprouted_count", "damaged_count", "rotten_count"],
+)
+def test_negative_or_missing_characteristic_counts_are_unavailable(field):
+    report = {
+        "vegetable_type": "Onion",
+        "total_classified_items": 10,
+        "healthy_count": 5,
+        "sprouted_count": 2,
+        "damaged_count": 2,
+        "rotten_count": 1,
+        "count_basis": "verified_detection",
+    }
+    report[field] = -1
+    metrics = calculate_characteristic_metrics([report])
+    assert metrics["quality_score"] is None
+    assert metrics["quality_score_status"] == "unavailable_no_classified_items"
+
+
+def test_invalid_characteristic_count_sum_is_unavailable():
+    metrics = calculate_characteristic_metrics(
+        [{
+            "vegetable_type": "Onion",
+            "total_classified_items": 10,
+            "healthy_count": 10,
+            "sprouted_count": 1,
+            "damaged_count": 0,
+            "rotten_count": 0,
+            "count_basis": "verified_detection",
+        }]
+    )
+    assert metrics["quality_score"] is None

@@ -6,7 +6,7 @@ from pathlib import Path
 from threading import Lock
 from typing import Any, Generator, Protocol
 
-from .calculation import calculate_observation_metrics
+from .calculation import calculate_characteristic_metrics
 
 
 class DatabaseUnavailableError(ConnectionError):
@@ -162,7 +162,7 @@ class SQLiteInspectionRepository:
             report = record.get("inspection_report")
             image_reports = report.get("image_reports") if isinstance(report, dict) else None
             if isinstance(image_reports, list):
-                score = calculate_observation_metrics(image_reports)["quality_score"]
+                score = calculate_characteristic_metrics(image_reports)["quality_score"]
             else:
                 record_metrics = record.get("metrics")
                 score = (

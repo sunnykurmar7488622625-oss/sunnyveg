@@ -1,13 +1,10 @@
 import json
-import math
 import os
 from dataclasses import dataclass
 from pathlib import Path
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_GRADE_A_MIN_SCORE = 90.0
-DEFAULT_GRADE_B_MIN_SCORE = 70.0
 
 
 def _positive_int(name: str, default: int) -> int:
@@ -17,14 +14,6 @@ def _positive_int(name: str, default: int) -> int:
     return value
 
 
-def _optional_float(name: str, default: float | None = None) -> float | None:
-    raw_value = os.getenv(name)
-    if raw_value is None or not raw_value.strip():
-        return default
-    value = float(raw_value)
-    if not 0 <= value <= 100:
-        raise ValueError(f"{name} must be between 0 and 100")
-    return value
 
 
 @dataclass(frozen=True)
@@ -44,9 +33,6 @@ class Settings:
     detection_class_map: dict[str, str]
     segmentation_class_map: dict[str, str]
     confidence_threshold: float
-    quality_score_area_weight: float | None
-    grade_a_min_score: float
-    grade_b_min_score: float
     mobile_camera_public_url: str | None = None
 
     @classmethod
@@ -63,16 +49,6 @@ class Settings:
         model_path = Path(os.getenv("DETECTION_MODEL_PATH", str(BASE_DIR / "trained_models" / "best.pt")))
         segmentation_path_value = os.getenv("SEGMENTATION_MODEL_PATH", "").strip()
         segmentation_path = Path(segmentation_path_value) if segmentation_path_value else None
-        score_weight_value = os.getenv("QUALITY_SCORE_AREA_WEIGHT", "").strip()
-        score_weight = float(score_weight_value) if score_weight_value else None
-        if score_weight is not None and (not math.isfinite(score_weight) or score_weight < 0):
-            raise ValueError("QUALITY_SCORE_AREA_WEIGHT must be a finite non-negative number")
-
-        grade_a = _optional_float("GRADE_A_MIN_SCORE", DEFAULT_GRADE_A_MIN_SCORE)
-        grade_b = _optional_float("GRADE_B_MIN_SCORE", DEFAULT_GRADE_B_MIN_SCORE)
-        if grade_a is not None and grade_b is not None and grade_a < grade_b:
-            raise ValueError("GRADE_A_MIN_SCORE must be at least GRADE_B_MIN_SCORE")
-
         mobile_camera_public_url = os.getenv("MOBILE_CAMERA_PUBLIC_URL", "").strip().rstrip("/")
         if mobile_camera_public_url:
             from urllib.parse import urlsplit
@@ -122,9 +98,6 @@ class Settings:
             detection_class_map=detection_map,
             segmentation_class_map=segmentation_map,
             confidence_threshold=confidence,
-            quality_score_area_weight=score_weight,
-            grade_a_min_score=grade_a,
-            grade_b_min_score=grade_b,
             mobile_camera_public_url=mobile_camera_public_url or None,
         )
 

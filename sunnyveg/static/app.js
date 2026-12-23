@@ -226,9 +226,9 @@ function renderOverview(){
   if(latestInspection?.inspection_report&&hasLatestScore){
     const visualScore=Math.max(0,Math.min(100,latestScore));
     $("#overviewReportScore").textContent=`${latestScore}%`;
-    $("#overviewReportScoreLabel").textContent="Observation-based score";
+    $("#overviewReportScoreLabel").textContent="Characteristic-weighted score";
     $("#overviewQualityRing").style.background=`conic-gradient(#2f9658 0 ${visualScore}%,#e9eee9 ${visualScore}% 100%)`;
-    $("#overviewQualityRing").setAttribute("aria-label",`Observation-based quality score ${latestScore} percent; human review required`);
+    $("#overviewQualityRing").setAttribute("aria-label",`Characteristic-weighted quality score ${latestScore} percent; human review required`);
   }else if(latestInspection?.inspection_report){
     $("#overviewReportScore").textContent=String(latestVisualObservations.length);
     $("#overviewReportScoreLabel").textContent="AI notes";
@@ -245,7 +245,7 @@ function renderOverview(){
     $("#overviewQualityRing").setAttribute("aria-label",hasLatestScore?`Configured quality score ${latestScore} percent`:"Quality score unavailable");
   }
   $("#overviewReportGrade").textContent=latestGrade;
-  $("#overviewReportGrade").className=`grade-badge ${["Grade A","Grade B","Grade C"].includes(latestGrade)?gradeClass(latestGrade):""}`;
+  $("#overviewReportGrade").className=`grade-badge ${["Grade A","Grade B","Grade C","Grade D"].includes(latestGrade)?gradeClass(latestGrade):""}`;
   const topDefects=[...defectCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3);
   const topVisualObservations=[...visualObservationCounts.entries()].slice(0,3);
   $("#overviewReportDefects").innerHTML=latestInspection?.inspection_report
@@ -260,7 +260,7 @@ function renderOverview(){
     :latestMetrics.defect_area_percentage===null||latestMetrics.defect_area_percentage===undefined
       ?"Counts are model detections; defect area requires usable segmentation masks."
       :`Latest mask-based defect area: ${latestMetrics.defect_area_percentage}%.`;
-  const overviewGradeValues=["Grade A","Grade B","Grade C"].map(grade=>Number(gradeCounts[grade]||0));
+  const overviewGradeValues=["Grade A","Grade B","Grade C","Grade D"].map(grade=>Number(gradeCounts[grade]||0));
   const configuredGradeTotal=overviewGradeValues.reduce((sum,value)=>sum+value,0);
   const gradeShares=overviewGradeValues.map(value=>configuredGradeTotal?Math.round(value/configuredGradeTotal*100):0);
   const gradeColors=["#2f9658","#d6a53c","#d96454"];
@@ -276,8 +276,8 @@ function renderOverview(){
   $("#overviewGradeDonut").setAttribute("aria-label",configuredGradeTotal?`Configured grade distribution: ${gradeShares.map((share,index)=>`Grade ${String.fromCharCode(65+index)} ${share}%`).join(", ")}`:"No configured grade data");
   const largestGrade=gradeShares.indexOf(Math.max(...gradeShares));
   $("#overviewGradeShare").textContent=configuredGradeTotal?`${gradeShares[largestGrade]}%`:"Unavailable";
-  $("#overviewGradeShareLabel").textContent=configuredGradeTotal?["Grade A","Grade B","Grade C"][largestGrade]:"Grade mix";
-  $("#overviewGradeLegend").innerHTML=["Grade A","Grade B","Grade C"].map((grade,index)=>`<div><i class="grade-${String.fromCharCode(97+index)}-dot"></i><span>${grade}</span><strong>${configuredGradeTotal?`${gradeShares[index]}%`:"Unavailable"}</strong></div>`).join("");
+  $("#overviewGradeShareLabel").textContent=configuredGradeTotal?["Grade A","Grade B","Grade C","Grade D"][largestGrade]:"Grade mix";
+  $("#overviewGradeLegend").innerHTML=["Grade A","Grade B","Grade C","Grade D"].map((grade,index)=>`<div><i class="grade-${String.fromCharCode(97+index)}-dot"></i><span>${grade}</span><strong>${configuredGradeTotal?`${gradeShares[index]}%`:"Unavailable"}</strong></div>`).join("");
   $("#overviewMetrics").innerHTML=[
     metricCard("clipboard-check","Total inspections",metrics?.total_inspections??"—",liveBadge),
     metricCard("boxes","Recorded batches",metrics?.total_batches??"Unavailable","Inspection records only"),
@@ -303,8 +303,8 @@ function renderOverview(){
     return typeof score==="number"&&Number.isFinite(score);
   }).slice(0,12).reverse();
   chartConfig($("#qualityTrendChart"),{type:"line",data:{labels:scoredInspections.map(row=>new Date(row.created_at||row.inspection_timestamp||row.date).toLocaleDateString()),datasets:[{label:"Recorded quality score",data:scoredInspections.map(row=>row.metrics?.quality_score??row.score),borderColor:chartColors.green,backgroundColor:"rgba(39,103,73,.08)",fill:true,tension:.35,borderWidth:2,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:8,usePointStyle:true,font:{size:10}}}},scales:{y:{beginAtZero:false,min:0,max:100,grid:{color:"#edf0ed"},ticks:{font:{size:10}}},x:{grid:{display:false},ticks:{font:{size:10}}}}}});
-  const gradeValues=["Grade A","Grade B","Grade C"].map(grade=>Number(gradeCounts[grade]||0));
-  chartConfig($("#gradeChart"),{type:"doughnut",data:{labels:["Grade A","Grade B","Grade C"],datasets:[{data:gradeValues,backgroundColor:[chartColors.green,chartColors.gold,chartColors.terra],borderWidth:0,hoverOffset:3}]},options:{cutout:"76%",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+  const gradeValues=["Grade A","Grade B","Grade C","Grade D"].map(grade=>Number(gradeCounts[grade]||0));
+  chartConfig($("#gradeChart"),{type:"doughnut",data:{labels:["Grade A","Grade B","Grade C","Grade D"],datasets:[{data:gradeValues,backgroundColor:[chartColors.green,chartColors.gold,chartColors.terra,"#7a5c4f"],borderWidth:0,hoverOffset:3}]},options:{cutout:"76%",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
   $("#gradeLegend").innerHTML=[["Grade A",chartColors.green],["Grade B",chartColors.gold],["Grade C",chartColors.terra]].map(([label,color])=>`<div class="legend-row"><span class="legend-dot" style="background:${color}"></span><span>${label}</span><strong>${gradePercentage(label)}</strong></div>`).join("");
   $("#recentInspections").innerHTML=data.inspections.slice(0,4).map(row=>`<tr><td><button class="text-button" data-inspection="${escapeHtml(row.inspection_id||row.id)}">${escapeHtml(row.inspection_id||row.id)}</button></td><td>${escapeHtml(row.metadata?.batch_id||row.batch_id||"—")}</td><td>${escapeHtml(row.vegetable||row.detected_vegetable||"Not classified")}</td><td>${inspectionImageCount(row)}</td><td>${inspectionObservationCount(row)}</td><td>${escapeHtml(reviewStatusLabel(inspectionReviewStatus(row)))}</td></tr>`).join("")||'<tr><td colspan="6">No live inspections are stored yet.</td></tr>';
   $("#riskList").innerHTML='<p class="section-note">Live storage sensor readings are not connected.</p>';
@@ -315,7 +315,7 @@ function renderOverview(){
   });
   $("#overviewBatches").innerHTML=[...recentBatches.entries()].slice(0,4).map(([batchId,row])=>{
     const grade=row.quality_grade||"Unavailable";
-    const gradeStyle=["Grade A","Grade B","Grade C"].includes(grade)?gradeClass(grade):"";
+    const gradeStyle=["Grade A","Grade B","Grade C","Grade D"].includes(grade)?gradeClass(grade):"";
     return `<tr><td><button class="text-button" data-inspection="${escapeHtml(row.inspection_id)}">${escapeHtml(batchId)}</button></td><td>${escapeHtml(row.vegetable||row.detected_vegetable||"Not classified")}</td><td>${escapeHtml(row.metadata?.quantity??"Unavailable")} kg</td><td><span class="grade-badge ${gradeStyle}">${escapeHtml(grade)}</span></td></tr>`;
   }).join("")||'<tr><td colspan="4">No inspected batches are stored yet.</td></tr>';
   const vegetableSummary=metrics?.vegetable_summary||[];
@@ -732,7 +732,7 @@ function renderResult(result){
     <section class="panel result-section market-panel"><div class="panel-head"><div><p class="eyebrow">MARKET & SORTING RECOMMENDATION</p><h2>${escapeHtml(result.quality_grade)} → ${escapeHtml(marketAction)}</h2><p class="section-note">Illustrative grade mapping; confirm buyer and local grading standards.</p></div><span class="grade-badge ${gradeClass(result.quality_grade)}">${marketability} marketability</span></div><div class="market-grade-list"><div class="${result.quality_grade==="Grade A"?"current":""}"><strong>Grade A</strong><span>Premium market</span></div><div class="${result.quality_grade==="Grade B"?"current":""}"><strong>Grade B</strong><span>Regular market</span></div><div class="${result.quality_grade==="Grade C"?"current":""}"><strong>Grade C</strong><span>Processing / quick sale</span></div></div><p class="section-note">Sort premium items separately, remove visibly damaged produce, re-inspect if quality is uncertain, and monitor storage conditions.</p></section>
     <section class="panel result-section batch-comparison-panel"><div class="panel-head"><div><p class="eyebrow">BATCH COMPARISON</p><h2>Previous ${escapeHtml(result.detected_vegetable)} batch</h2></div><span class="section-note">${previousBatch?escapeHtml(previousBatch.batch||previousBatch.batch_id):"No comparison data"}</span></div>${previousBatch?`<div class="comparison-metrics"><div><span>Current batch</span><strong>${result.quality_score}/100</strong><small>${result.defective_percentage}% defect-labelled portion</small></div><div><span>Previous batch</span><strong>${Number.isFinite(previousScore)?`${previousScore}/100`:"Unavailable"}</strong><small>${previousDefects===null||previousDefects===undefined?"Defect comparison unavailable":`${previousDefects}% defect-labelled portion`}</small></div><div><span>Quality change</span><strong class="${scoreChange===null?"":scoreChange>=0?"positive":"negative"}">${scoreChange===null?"Unavailable":`${scoreChange>0?"+":""}${scoreChange} points`}</strong><small>Compared with the previous sample record</small></div></div><p class="section-note">Freshness trend is unavailable because the previous record has no comparable freshness measure.</p>`:'<p class="section-note">No earlier batch record for this vegetable is available to compare.</p>'}</section>
     <section class="insights-panel result-insights"><div class="insights-title"><div class="spark-icon"><i data-lucide="sparkles"></i></div><div><p class="eyebrow">DERIVED FROM DEMO SAMPLE COUNTS</p><h2>Inspection insights & recommendations</h2></div></div><div class="result-recommendations"><p><i data-lucide="shield-alert"></i>Re-inspection ${result.reinspection_recommended?"recommended":"not flagged"} by the illustrative rule; confirm with a qualified inspector.</p><p><i data-lucide="boxes"></i>Sort premium items separately and remove visibly damaged produce before packaging.</p><p><i data-lucide="warehouse"></i>Monitor storage conditions and follow local commodity-specific guidance.</p></div></section>
-    <details class="panel calculation-details"><summary>How was this score calculated?</summary><div><p><strong>Demo formula:</strong> 100 − Σ(defect-labelled object count × severity weight), bounded from 0 to 100.</p><p>Severity weights are illustrative: Low = 1, Medium = 2, High = 3. This sample produces a ${result.weighted_penalty}-point deduction and a score of ${result.quality_score}.</p><p><strong>Demo grade bands:</strong> A ≥ 85, B ≥ 70, C &lt; 70. These configurable example rules are not validated grading standards. The object-level defective percentage is ${result.defective_objects} ÷ ${result.detected_objects} = ${result.defective_percentage}%; defect categories can overlap.</p></div></details>
+    <details class="panel calculation-details"><summary>How is characteristic quality calculated?</summary><div><p><strong>Live formula:</strong> weighted defect score = sum(classified item count × characteristic penalty) / total classified items; final score = 100 − weighted defect score.</p><p>Onion penalties are Healthy 0, Sprouted 20, Damaged 50, and Rotten 100. Green Chilli penalties are Healthy 0, Spotted 30, Wrinkled 50, and Rotten 100. These provisional rules require validation and are not certified agricultural standards.</p><p><strong>Grade bands:</strong> A &gt; 90, B 80–90, C 70–&lt;80, D &lt;70.</p></div></details>
     <div class="result-actions"><button class="primary-button" id="saveInspectionButton"><i data-lucide="save"></i> Save to History</button><button class="secondary-button" id="linkStorageReportButton"><i data-lucide="warehouse"></i> Link to Storage Monitoring</button><button class="secondary-button" id="downloadResultButton"><i data-lucide="file-down"></i> Download PDF</button><button class="secondary-button" id="printInspectionButton"><i data-lucide="printer"></i> Print Report</button><button class="secondary-button" data-view="analytics"><i data-lucide="chart-no-axes-combined"></i> View Analytics</button><button class="secondary-button" id="shareInspectionButton"><i data-lucide="share-2"></i> Share Inspection</button><button class="secondary-button" id="viewResultBatchButton"><i data-lucide="boxes"></i> View batch</button><button class="secondary-button" id="viewInspectionHistoryButton"><i data-lucide="history"></i> View history</button><button class="secondary-button" id="startNewInspectionButton"><i data-lucide="rotate-ccw"></i> Inspect Again</button></div>`;
   $("#inspectionReferenceSelect").value=result.detected_vegetable;
   renderInspectionReferences(result.detected_vegetable,photos,result.defects);
@@ -779,8 +779,11 @@ function mapLiveInspection(record){
     score,
     quality_score:score,
     defect_percentage:record.metrics?.defect_area_percentage??null,
-    concern_image_coverage_percentage:record.metrics?.observed_concern_image_percentage??null,
-    healthy_image_coverage_percentage:record.metrics?.healthy_image_coverage_percentage??null,
+    characteristic_counts:record.metrics?.characteristic_counts??{},
+    characteristic_percentages:record.metrics?.characteristic_percentages??{},
+    weighted_defect_score:record.metrics?.weighted_defect_score??null,
+    count_basis:record.metrics?.count_basis??"unavailable",
+    total_classified_items:record.metrics?.total_classified_items??0,
     result_status:record.status,
     source:"live_backend"
   };
@@ -883,23 +886,22 @@ function renderVisionInspectionResult(record){
     ?inspectionDate.toLocaleString()
     :"Not recorded";
   const grade=record.quality_grade||"Unavailable";
-  const gradeThresholds=metrics.grade_thresholds||{grade_a_min_score:90,grade_b_min_score:70};
+  const gradeThresholds=metrics.grade_thresholds||{grade_a_above:90,grade_b_min_score:80,grade_c_min_score:70};
   const gradeRange=grade==="Grade A"
-    ?`>= ${gradeThresholds.grade_a_min_score}%`
+    ?`> ${gradeThresholds.grade_a_above}%`
     :grade==="Grade B"
-      ?`${gradeThresholds.grade_b_min_score}% to < ${gradeThresholds.grade_a_min_score}%`
+      ?`${gradeThresholds.grade_b_min_score}% to <= ${gradeThresholds.grade_a_above}%`
       :grade==="Grade C"
-        ?`< ${gradeThresholds.grade_b_min_score}%`
-        :"";
+        ?`${gradeThresholds.grade_c_min_score}% to < ${gradeThresholds.grade_b_min_score}%`
+        :grade==="Grade D"
+          ?`< ${gradeThresholds.grade_c_min_score}%`
+          :"";
   const gradeMetric=gradeRange?`${grade} (${gradeRange})`:grade;
   const score=Number.isFinite(metrics.quality_score)?`${metrics.quality_score} / 100`:"Unavailable";
-  const scoreIsObservationBased=metrics.quality_score_status==="observation_coverage_score"&&Number.isFinite(metrics.quality_score);
-  const scoreLabel=scoreIsObservationBased?"Observation-based quality score":"Overall quality score";
-  const scoreNote=scoreIsObservationBased
-    ?"100 minus the share of assessed images with an observed concern; uncertain notes do not reduce it."
-    :metrics.quality_score_status==="unavailable_concern_classification_missing"
-      ?"Saved notes do not classify concerns yet; re-inspect to calculate this score."
-      :"No assessed images were available to calculate an observation-based score.";
+  const scoreLabel="Characteristic-weighted quality score";
+  const scoreNote=Number.isFinite(metrics.weighted_defect_score)
+    ?`Weighted defect score ${metrics.weighted_defect_score} / 100. Counts are ${metrics.count_basis==="verified_detection"?"verified detections":"observation estimates"} and provisional.`
+    :"No classified item counts were available; no characteristic-weighted score was calculated.";
   const reviewRequired=report.human_review_required===true;
   const reviewStatus=report.review_status==="reviewed"?"Reviewed":reviewRequired?"Pending review":"Not required";
   const reviewButton=reviewRequired&&report.review_status!=="reviewed"
@@ -911,12 +913,14 @@ function renderVisionInspectionResult(record){
   const averageConfidence=detectionConfidences.length
     ?`${(detectionConfidences.reduce((sum,value)=>sum+value,0)/detectionConfidences.length*100).toFixed(1)}%`
     :"Unavailable";
-  const defectArea=Number.isFinite(metrics.observed_concern_image_percentage)
-    ?`${metrics.observed_concern_image_percentage.toFixed(1)}% of assessed images`
-    :"Unavailable";
-  const healthyPortion=Number.isFinite(metrics.healthy_image_coverage_percentage)
-    ?`${metrics.healthy_image_coverage_percentage.toFixed(1)}% with no observed concern`
-    :"Unavailable";
+  const characteristicCounts=metrics.characteristic_counts||{};
+  const characteristicPercentages=metrics.characteristic_percentages||{};
+  const totalClassified=Number.isInteger(metrics.total_classified_items)?metrics.total_classified_items:0;
+  const characteristicCards=Object.entries(characteristicPercentages).map(([name,percentage])=>{
+    const count=characteristicCounts[name]??0;
+    const penalty=metrics.penalty_weights?.[name];
+    return `<div class="detail-summary-card"><span>${escapeHtml(name[0].toUpperCase()+name.slice(1))}</span><strong>${escapeHtml(count)} (${escapeHtml(percentage)}%)</strong><small>${Number.isFinite(penalty)?`Penalty ${penalty}`:"Penalty unavailable"}</small></div>`;
+  }).join("");
   const freshness=Number.isFinite(metrics.freshness_percentage)
     ?`${metrics.freshness_percentage.toFixed(1)}% (${metrics.freshness_assessed_image_count} explicitly assessed)`
     :"Unavailable — no explicit freshness observations";
@@ -932,16 +936,9 @@ function renderVisionInspectionResult(record){
   const uniformityRating=Number.isFinite(metrics.uniformity_rating_score)
     ?`${metrics.uniformity_rating_score.toFixed(1)}% (${metrics.uniformity_assessed_image_count} explicitly assessed)`
     :"Unavailable — no explicit uniformity observations";
-  const marketabilityIndex=Number.isFinite(metrics.marketability_index_percentage)
-    ?`${metrics.marketability_index_percentage.toFixed(1)}%`
-    :"Unavailable";
   const defectCount=Number.isFinite(metrics.total_detected_defects)
     ?metrics.total_detected_defects
     :"Unavailable";
-  const marketActions={"Grade A":"Premium market","Grade B":"Regular market","Grade C":"Processing / quick sale"};
-  const marketSuitability=marketabilityIndex==="Unavailable"
-    ?"Unavailable"
-    :`${marketActions[grade]||"Market tier unavailable"} · ${marketabilityIndex} quality-based index`;
   const imageById=new Map(images.map(image=>[image.image_id,image]));
   const detectionColor=label=>{
     const value=String(label||"").toLowerCase();
@@ -997,16 +994,11 @@ function renderVisionInspectionResult(record){
     else group.observed+=1;
     observationGroups.set(label,group);
   });
-  const labelCoveragePercentages=new Map(
-    (Array.isArray(metrics.observation_label_percentages)?metrics.observation_label_percentages:[])
-      .map(item=>[String(item.label||"").toLowerCase(),item.percentage])
-  );
-  const breakdownRows=[...observationGroups.entries()].map(([label,counts])=>{
-    const total=counts.observed+counts.uncertain;
-    const percentage=labelCoveragePercentages.get(label.toLowerCase());
+  const breakdownRows=Object.entries(characteristicPercentages).map(([label,percentage])=>{
+    const count=characteristicCounts[label]??0;
+    const penalty=metrics.penalty_weights?.[label];
     const width=Number.isFinite(percentage)?Math.max(0,Math.min(100,percentage)):0;
-    const coverage=Number.isFinite(percentage)?`${percentage.toFixed(1)}% of assessed images`:"Unavailable";
-    return `<div class="live-observation-row"><div><strong>${escapeHtml(label)}</strong><span>${total} note${total===1?"":"s"} · ${counts.observed} observed · ${counts.uncertain} uncertain · ${coverage}</span></div><div class="live-observation-track" role="img" aria-label="${escapeHtml(coverage)} show ${escapeHtml(label)}"><i style="width:${width}%"></i></div></div>`;
+    return `<div class="live-observation-row"><div><strong>${escapeHtml(label[0].toUpperCase()+label.slice(1))}</strong><span>${count} items · ${percentage.toFixed(1)}% · penalty ${escapeHtml(penalty??"unavailable")}</span></div><div class="live-observation-track" role="img" aria-label="${percentage.toFixed(1)} percent ${escapeHtml(label)}"><i style="width:${width}%"></i></div></div>`;
   }).join("");
   const concerns=observations.map(item=>`${item.label} (${item.status})`).join(", ");
   const overallSummary=imageReports.map(item=>item.summary).filter(Boolean);
@@ -1065,20 +1057,18 @@ function renderVisionInspectionResult(record){
       </div>
     </section>
     <section class="panel result-section">
-      <div class="panel-head"><div><p class="eyebrow">QUALITY METRICS</p><h2>Observation-based scores and percentages</h2><p class="section-note">Healthy image coverage = 100% minus concern-image coverage; neither is pixel area. Freshness = fresh images / explicitly freshness-assessed images. Size is the distribution among explicitly sized images. URS = uniform images / explicitly uniformity-assessed images. Marketability index mirrors the quality score, not a sale probability. No observed concern does not prove defect-free.</p></div></div>
+      <div class="panel-head"><div><p class="eyebrow">QUALITY METRICS</p><h2>Characteristic-weighted quality assessment</h2><p class="section-note">Counts are aggregated across every uploaded image. Percentages use classified items, not image coverage. ${metrics.count_basis==="observation_estimate"?"The displayed values are observation estimates, not verified individual detections.":"The count basis is shown by the backend; no estimate should be presented as verified."}</p></div></div>
       <div class="detail-summary-grid inspection-output-metrics">
         <div class="detail-summary-card"><span>Overall quality</span><strong>${escapeHtml(score)}</strong></div>
         <div class="detail-summary-card"><span>Quality grade</span><strong>${escapeHtml(gradeMetric)}</strong></div>
-        <div class="detail-summary-card"><span>Healthy portion</span><strong>${escapeHtml(healthyPortion)}</strong></div>
-        <div class="detail-summary-card"><span>Concern image coverage (not area)</span><strong>${escapeHtml(defectArea)}</strong></div>
-        <div class="detail-summary-card"><span>Freshness</span><strong>${escapeHtml(freshness)}</strong></div>
-        <div class="detail-summary-card"><span>Size category distribution</span><strong>${escapeHtml(sizeCategory)}</strong></div>
-        <div class="detail-summary-card"><span>Marketability</span><strong>${escapeHtml(marketSuitability)}</strong></div>
-        <div class="detail-summary-card"><span>URS (uniformity rating)</span><strong>${escapeHtml(uniformityRating)}</strong></div>
+        <div class="detail-summary-card"><span>Total classified items</span><strong>${escapeHtml(totalClassified)}</strong></div>
+        <div class="detail-summary-card"><span>Count basis</span><strong>${escapeHtml(metrics.count_basis==="observation_estimate"?"Observation estimate":metrics.count_basis==="verified_detection"?"Verified detection":"Unavailable")}</strong></div>
+        <div class="detail-summary-card"><span>Weighted defect score</span><strong>${Number.isFinite(metrics.weighted_defect_score)?`${escapeHtml(metrics.weighted_defect_score)} / 100`:"Unavailable"}</strong></div>
+        ${characteristicCards||'<div class="detail-summary-card"><span>Characteristic counts</span><strong>Unavailable</strong></div>'}
       </div>
     </section>
     <section class="panel result-section">
-      <div class="panel-head"><div><p class="eyebrow">DEFECT BREAKDOWN</p><h2>AI observation notes by label</h2><p class="section-note">Percent = distinct assessed images with that label ÷ assessed images. Labels can overlap; this is not defect area.</p></div></div>
+      <div class="panel-head"><div><p class="eyebrow">CHARACTERISTIC BREAKDOWN</p><h2>Classified produce characteristics</h2><p class="section-note">Characteristic percentages are based on classified item counts. They are unavailable until reliable counts or clearly labeled estimates are returned.</p></div></div>
       <div class="live-observation-breakdown">${breakdownRows||'<p class="section-note">No visual observation notes were returned. This does not prove the produce is defect-free.</p>'}</div>
     </section>
     <section class="panel result-section assessment-panel">
@@ -1087,11 +1077,11 @@ function renderVisionInspectionResult(record){
         <article><strong>Overall assessment</strong><p>${overallSummary.length?overallSummary.map(text=>escapeHtml(text)).join("<br>"):"No model summary was returned."}</p></article>
         <article><strong>Quality strengths</strong><p>Not assessed by this visual-observation model.</p></article>
         <article><strong>Detected concerns</strong><p>${escapeHtml(concerns||"No concern was returned; this is not proof of defect-free produce.")}</p></article>
-        <article><strong>Market suitability</strong><p>${escapeHtml(marketSuitability)}${grade==="Unavailable"?" — no grade was assigned.":" — based on the configured grade only."}</p></article>
+        <article><strong>Market suitability</strong><p>${grade==="Unavailable"?"No grade was assigned.":`${grade} under the provisional characteristic-weighted thresholds.`}</p></article>
         <article><strong>Recommended action</strong><p>${escapeHtml(actionGuidance)}</p></article>
         <article><strong>Storage recommendation</strong><p>Not returned by the AI model. Follow validated, commodity-specific storage guidance.</p></article>
       </div>
-      <p class="section-note">${escapeHtml(report.limitations||"The score is 100 minus the percentage of assessed images with at least one observed concern; uncertain notes are excluded. Label percentages are image coverage, not defect area or produce quantity.")}</p>
+      <p class="section-note">${escapeHtml(report.limitations||"The score uses configured characteristic penalties and classified item counts. It is not defect area, a sale probability, or a certified grade.")}</p>
     </section>
     <section class="panel result-section market-panel">
       <div class="panel-head"><div><p class="eyebrow">MARKET & SORTING REFERENCE</p><h2>Grade mapping (not assigned to this inspection)</h2><p class="section-note">General workflow reference only; confirm buyer and local grading standards.</p></div></div>
@@ -1100,7 +1090,7 @@ function renderVisionInspectionResult(record){
     </section>
     <section class="panel result-section batch-comparison-panel">
       <div class="panel-head"><div><p class="eyebrow">BATCH COMPARISON</p><h2>${previousBatch?"Previous comparable inspection":"No comparable previous batch"}</h2></div><span class="section-note">${escapeHtml(previousBatch?.metadata?.batch_id||previousBatch?.batch||"")}</span></div>
-      ${previousBatch?`<div class="comparison-metrics"><div><span>Current AI observation notes</span><strong>${observations.length}</strong><small>Not a quality score</small></div><div><span>Previous AI observation notes</span><strong>${previousNoteCount}</strong><small>Batch ${escapeHtml(previousBatch.metadata?.batch_id||previousBatch.batch||"Not supplied")}</small></div><div><span>Note-count change</span><strong>${observations.length-previousNoteCount>0?"+":""}${observations.length-previousNoteCount}</strong><small>Counts are not defect percentages</small></div></div><p class="section-note">Observation-based scores compare image coverage; defect-area and freshness comparisons remain unavailable without configured measurements.</p>`:'<p class="section-note">A score comparison appears when an earlier report has assessable observation data; defect-area and freshness comparisons require measured data.</p>'}
+      ${previousBatch?`<div class="comparison-metrics"><div><span>Current characteristic score</span><strong>${escapeHtml(score)}</strong><small>${escapeHtml(totalClassified)} classified items</small></div><div><span>Previous characteristic score</span><strong>${escapeHtml(previousBatch.quality_score??previousBatch.score??"Unavailable")}</strong><small>Batch ${escapeHtml(previousBatch.metadata?.batch_id||previousBatch.batch||"Not supplied")}</small></div><div><span>Score change</span><strong>${Number.isFinite(previousBatch.quality_score??previousBatch.score)&&Number.isFinite(metrics.quality_score)?`${(metrics.quality_score-(previousBatch.quality_score??previousBatch.score)>0?"+":"")}${(metrics.quality_score-(previousBatch.quality_score??previousBatch.score)).toFixed(1)} points`:"Unavailable"}</strong><small>Weighted characteristic score, not defect area</small></div></div>`:'<p class="section-note">A score comparison appears when an earlier report contains characteristic-weighted data.</p>'}
     </section>
     <div class="result-actions">
       ${reviewButton}
@@ -1241,21 +1231,26 @@ function renderAnalytics(){
   const scores=filtered.map(report=>report.quality_score??report.score).filter(value=>typeof value==="number"&&Number.isFinite(value));
   const average=values=>values.length?Math.round(values.reduce((sum,value)=>sum+value,0)/values.length):null;
   const averageScore=average(scores);
-  const gradedReports=filtered.filter(report=>["Grade A","Grade B","Grade C"].includes(report.quality_grade||report.grade));
+  const gradedReports=filtered.filter(report=>["Grade A","Grade B","Grade C","Grade D"].includes(report.quality_grade||report.grade));
   const gradeACount=gradedReports.filter(report=>(report.quality_grade||report.grade)==="Grade A").length;
   const gradeAShare=gradedReports.length?Math.round(gradeACount/gradedReports.length*100):null;
-  const defectTotals=aggregateAnalysisDefects(filtered);
-  const mostFrequentDefect=defectTotals[0]||null;
+  const characteristicTotals=new Map();
+  filtered.forEach(report=>{
+    Object.entries(report.characteristic_counts||report.metrics?.characteristic_counts||{}).forEach(([name,count])=>{
+      if(Number.isFinite(count))characteristicTotals.set(name,(characteristicTotals.get(name)||0)+count);
+    });
+  });
+  const mostFrequentCharacteristic=[...characteristicTotals.entries()].sort((a,b)=>b[1]-a[1])[0]||null;
   $("#analyticsMetrics").innerHTML=[
     metricCard("clipboard-check","Completed inspections",filtered.length.toLocaleString(),"From inspection history"),
     metricCard("badge-check","Average quality score",averageScore===null?"—":`${averageScore}/100`,`${scores.length} scored inspections`),
     metricCard("chart-pie","Grade A share",gradeAShare===null?"—":`${gradeAShare}%`,`${gradeACount} of ${gradedReports.length} graded inspections`),
-    metricCard("scan-eye","Most observed concern",mostFrequentDefect?escapeHtml(mostFrequentDefect.name):"—",mostFrequentDefect?`Seen in ${mostFrequentDefect.count} images`:"No confirmed concern data")
+    metricCard("scan-eye","Most frequent characteristic",mostFrequentCharacteristic?escapeHtml(mostFrequentCharacteristic[0]):"—",mostFrequentCharacteristic?`${mostFrequentCharacteristic[1]} classified items`:"No classified characteristic data")
   ].join("");
   $("#analyticsDataNote").textContent=liveDataError
     ?`Live inspection data unavailable: ${liveDataError}`
     :filtered.length
-      ?`Showing ${filtered.length} completed inspection report${filtered.length===1?"":"s"} from live history. Concern percentages are image coverage, not defect area.`
+      ?`Showing ${filtered.length} completed inspection report${filtered.length===1?"":"s"} from live history. Characteristic percentages use classified item counts, not image coverage.`
       :"No completed inspection reports match these filters.";
   const trendPeriod=$("#trendSegment .active")?.dataset.period||"daily";
   const buckets=new Map();
@@ -1269,7 +1264,11 @@ function renderAnalytics(){
     const key=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
     const bucket=buckets.get(key)||{date,scoreTotal:0,scoreCount:0,defectTotal:0,defectCount:0};
     const score=report.quality_score??report.score;
-    const defectRate=report.concern_image_coverage_percentage??report.metrics?.observed_concern_image_percentage;
+    const characteristicPercentages=report.characteristic_percentages||report.metrics?.characteristic_percentages||{};
+    const highestPenaltyName=Object.entries(characteristicPercentages).sort((a,b)=>Number(b[1])-Number(a[1]))[0]?.[0];
+    const defectRate=highestPenaltyName && highestPenaltyName!=="healthy"
+      ?Number(characteristicPercentages[highestPenaltyName])
+      :0;
     if(Number.isFinite(score)){bucket.scoreTotal+=score;bucket.scoreCount+=1}
     if(Number.isFinite(defectRate)){bucket.defectTotal+=defectRate;bucket.defectCount+=1}
     buckets.set(key,bucket);
@@ -1282,45 +1281,44 @@ function renderAnalytics(){
   });
   chartConfig($("#analyticsTrendChart"),{type:"line",data:{labels:trendLabels,datasets:[
     {label:"Average quality score",data:trendBuckets.map(bucket=>bucket.scoreCount?Math.round(bucket.scoreTotal/bucket.scoreCount):null),borderColor:chartColors.green,backgroundColor:"rgba(39,103,73,.08)",fill:true,tension:.35,borderWidth:2},
-    {label:"Concern image coverage",data:trendBuckets.map(bucket=>bucket.defectCount?Math.round(bucket.defectTotal/bucket.defectCount):null),borderColor:chartColors.terra,tension:.35,borderWidth:2,yAxisID:"y1"}
+    {label:"Most prominent characteristic share",data:trendBuckets.map(bucket=>bucket.defectCount?Math.round(bucket.defectTotal/bucket.defectCount):null),borderColor:chartColors.terra,tension:.35,borderWidth:2,yAxisID:"y1"}
   ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:8,usePointStyle:true,font:{size:10}}}},scales:{y:{beginAtZero:true,max:100,grid:{color:"#edf0ed"}},y1:{position:"right",beginAtZero:true,max:100,grid:{display:false},ticks:{callback:value=>`${value}%`}},x:{grid:{display:false}}}}});
-  const gradeLabels=["Grade A","Grade B","Grade C"];
+  const gradeLabels=["Grade A","Grade B","Grade C","Grade D"];
   const gradeCounts=gradeLabels.map(label=>filtered.filter(report=>(report.quality_grade||report.grade)===label).length);
-  chartConfig($("#analyticsGradeChart"),{type:"doughnut",data:{labels:gradeLabels,datasets:[{data:gradeCounts,backgroundColor:[chartColors.green,chartColors.gold,chartColors.terra],borderWidth:0}]},options:{cutout:"68%",responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:8,font:{size:10}}}}}});
-  const frequentDefects=defectTotals.slice(0,8);
-  chartConfig($("#defectChart"),{type:"bar",data:{labels:frequentDefects.map(defect=>defect.name),datasets:[{label:"Images with observed concern",data:frequentDefects.map(defect=>defect.count),backgroundColor:frequentDefects.map((_,index)=>[chartColors.terra,chartColors.gold,chartColors.sage,chartColors.pale,chartColors.green,"#c7cfc9"][index%6]),borderRadius:4}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:"#edf0ed"}},y:{grid:{display:false}}}}});
+  chartConfig($("#analyticsGradeChart"),{type:"doughnut",data:{labels:gradeLabels,datasets:[{data:gradeCounts,backgroundColor:[chartColors.green,chartColors.gold,chartColors.terra,"#7a5c4f"],borderWidth:0}]},options:{cutout:"68%",responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:8,font:{size:10}}}}}});
+  const frequentCharacteristics=[...characteristicTotals.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8);
+  chartConfig($("#defectChart"),{type:"bar",data:{labels:frequentCharacteristics.map(([name])=>name),datasets:[{label:"Classified items",data:frequentCharacteristics.map(([,count])=>count),backgroundColor:frequentCharacteristics.map((_,index)=>[chartColors.terra,chartColors.gold,chartColors.sage,chartColors.pale,chartColors.green,"#c7cfc9"][index%6]),borderRadius:4}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:"#edf0ed"}},y:{grid:{display:false}}}}});
   const vegetableStats=data.vegetables.map(name=>{
     const reports=filtered.filter(report=>String(report.detected_vegetable||report.vegetable||"").split(",").map(value=>value.trim()).includes(name));
     return {
       name,
-      healthy:average(reports.map(report=>report.healthy_image_coverage_percentage).filter(value=>typeof value==="number"&&Number.isFinite(value))),
-      concern:average(reports.map(report=>report.concern_image_coverage_percentage).filter(value=>typeof value==="number"&&Number.isFinite(value)))
+      healthy:average(reports.map(report=>report.characteristic_percentages?.healthy).filter(value=>typeof value==="number"&&Number.isFinite(value))),
+      defective:average(reports.map(report=>{
+        const percentages=report.characteristic_percentages||{};
+        return Object.entries(percentages).filter(([characteristic])=>characteristic!=="healthy").reduce((sum,[,percentage])=>sum+(Number(percentage)||0),0);
+      }).filter(value=>typeof value==="number"&&Number.isFinite(value)))
     };
   }).filter(item=>filtered.some(report=>String(report.detected_vegetable||report.vegetable||"").split(",").map(value=>value.trim()).includes(item.name)));
   chartConfig($("#vegetableChart"),{type:"bar",data:{labels:vegetableStats.map(item=>item.name),datasets:[
-    {label:"No observed concern (%)",data:vegetableStats.map(item=>item.healthy),backgroundColor:chartColors.green,borderRadius:4},
-    {label:"Concern image coverage (%)",data:vegetableStats.map(item=>item.concern),backgroundColor:chartColors.terra,borderRadius:4}
+    {label:"Healthy characteristic (%)",data:vegetableStats.map(item=>item.healthy),backgroundColor:chartColors.green,borderRadius:4},
+    {label:"Non-healthy characteristic (%)",data:vegetableStats.map(item=>item.defective),backgroundColor:chartColors.terra,borderRadius:4}
   ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:8,font:{size:10}}}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,max:100,grid:{color:"#edf0ed"}}}}});
-  const defectRates=filtered.map(report=>({
-    report,
-    rate:report.concern_image_coverage_percentage
-  })).filter(item=>typeof item.rate==="number"&&Number.isFinite(item.rate));
-  const highestDefectReport=defectRates.reduce((highest,item)=>!highest||item.rate>highest.rate?item:highest,null);
+  const lowestScoreReport=[...filtered].filter(report=>Number.isFinite(report.quality_score??report.score)).sort((a,b)=>(a.quality_score??a.score)-(b.quality_score??b.score))[0]||null;
   const insights=filtered.length?[
-    mostFrequentDefect
-      ?["Most observed concern",`${mostFrequentDefect.name}: present in ${mostFrequentDefect.count} images across ${mostFrequentDefect.reportCount} inspection${mostFrequentDefect.reportCount===1?"":"s"}.`]
-      :["Most observed concern","No confirmed concern labels are present in the selected reports."],
-    highestDefectReport
-      ?["Highest concern coverage",`${highestDefectReport.report.detected_vegetable||highestDefectReport.report.vegetable||"Unknown"} · ${highestDefectReport.report.batch_id||highestDefectReport.report.batch||"No batch ID"} · ${highestDefectReport.rate}% of assessed images`]
-      :["Concern coverage","No concern-coverage percentages are available in the selected reports."],
+    mostFrequentCharacteristic
+      ?["Most frequent characteristic",`${mostFrequentCharacteristic[0]}: ${mostFrequentCharacteristic[1]} classified items across selected reports.`]
+      :["Most frequent characteristic","No classified characteristic counts are present in the selected reports."],
+    lowestScoreReport
+      ?["Lowest characteristic score",`${lowestScoreReport.detected_vegetable||lowestScoreReport.vegetable||"Unknown"} · ${lowestScoreReport.batch_id||lowestScoreReport.batch||"No batch ID"} · ${lowestScoreReport.quality_score??lowestScoreReport.score}/100`]
+      :["Characteristic score","No weighted quality scores are available in the selected reports."],
     ["Inspections analyzed",`${filtered.length} completed live inspection${filtered.length===1?"":"s"} match the selected date, vegetable and grade filters.`]
   ]:[["No inspection reports",liveDataError?`Could not load live inspection history: ${liveDataError}`:"No completed live inspection reports match the selected filters."]];
   $("#insightGrid").innerHTML=insights.map(([title,text])=>`<div class="insight-card"><strong>${escapeHtml(title)}</strong><p>${escapeHtml(text)}</p></div>`).join("");
   const reportRows=[...filtered].reverse().slice(0,50).map(report=>{
     const inspectionId=report.inspection_id||report.id;
     const score=Number.isFinite(report.quality_score)?`${report.quality_score}/100`:"Unavailable";
-    const concern=Number.isFinite(report.concern_image_coverage_percentage)?`${report.concern_image_coverage_percentage}%`:"Unavailable";
-    return `<tr><td>${escapeHtml(report.date||"Not recorded")}</td><td>${escapeHtml(report.detected_vegetable||report.vegetable||"Not classified")}</td><td>${escapeHtml(report.batch_id||report.batch||"—")}</td><td>${escapeHtml(score)}</td><td>${escapeHtml(report.quality_grade||report.grade||"Unavailable")}</td><td>${escapeHtml(concern)}</td><td><button class="secondary-button" data-inspection="${escapeHtml(inspectionId)}">Open report</button></td></tr>`;
+    const classified=Number.isInteger(report.total_classified_items)?`${report.total_classified_items} (${report.count_basis==="observation_estimate"?"estimate":"basis: "+(report.count_basis||"unavailable")})`:"Unavailable";
+    return `<tr><td>${escapeHtml(report.date||"Not recorded")}</td><td>${escapeHtml(report.detected_vegetable||report.vegetable||"Not classified")}</td><td>${escapeHtml(report.batch_id||report.batch||"—")}</td><td>${escapeHtml(score)}</td><td>${escapeHtml(report.quality_grade||report.grade||"Unavailable")}</td><td>${escapeHtml(classified)}</td><td><button class="secondary-button" data-inspection="${escapeHtml(inspectionId)}">Open report</button></td></tr>`;
   }).join("");
   $("#analyticsInspectionTable").innerHTML=reportRows||'<tr><td colspan="7">No completed inspection reports match these filters.</td></tr>';
   lucide.createIcons();
@@ -1586,7 +1584,7 @@ function createInspectionPdf(result){
     `Detected concerns: ${concerns||"No labelled defects in this demo sample"}`,
     `Storage recommendation: Follow commodity-specific storage guidance and monitor the batch before dispatch`,
     `Previous comparison: ${previousBatch?`${previousBatch.batch||previousBatch.batch_id} scored ${previousScore??"unavailable"}/100 with ${previousDefects??"unavailable"}% defects`:"No earlier batch record is available"}`,
-    `Score formula: 100 - sum of (labelled defect count x severity weight), bounded from 0 to 100. Demo grade bands: A >= 85, B >= 70, C < 70.`
+    `Characteristic score formula: 100 - sum(classified item count x provisional characteristic penalty) / total classified items. Grades: A >90, B 80-90, C 70-<80, D <70.`
   ].forEach(line=>addText(line,9));
   y+=2;
   addSection("Recommendations");
@@ -1692,10 +1690,10 @@ function renderReports(){
   $("#reportGrid").innerHTML=reports.map(report=>{
     const inspectionId=report.inspection_id||report.id;
     const score=Number.isFinite(report.quality_score)?`${report.quality_score}/100`:"Unavailable";
-    const concern=Number.isFinite(report.concern_image_coverage_percentage)
-      ?`${report.concern_image_coverage_percentage}% image coverage`
+    const classified=Number.isInteger(report.total_classified_items)
+      ?`${report.total_classified_items} classified items`
       :"Unavailable";
-    return `<article class="report-card"><div class="report-icon"><i data-lucide="clipboard-check"></i></div><p class="eyebrow">INSPECTION REPORT</p><h3>${escapeHtml(report.detected_vegetable||report.vegetable||"Vegetable not identified")}</h3><p>Batch ${escapeHtml(report.batch_id||report.batch||"—")} · ${escapeHtml(report.date||"Date unavailable")}</p><p>Score <strong>${escapeHtml(score)}</strong> · Grade <strong>${escapeHtml(report.quality_grade||report.grade||"Unavailable")}</strong></p><p>Concern coverage: ${escapeHtml(concern)} · ${inspectionImageCount(report)} images analysed</p><button class="secondary-button" data-inspection="${escapeHtml(inspectionId)}"><i data-lucide="file-search"></i> Open full report</button><button class="secondary-button" data-inspection-pdf="${escapeHtml(inspectionId)}"><i data-lucide="download"></i> Download PDF</button></article>`;
+    return `<article class="report-card"><div class="report-icon"><i data-lucide="clipboard-check"></i></div><p class="eyebrow">INSPECTION REPORT</p><h3>${escapeHtml(report.detected_vegetable||report.vegetable||"Vegetable not identified")}</h3><p>Batch ${escapeHtml(report.batch_id||report.batch||"—")} · ${escapeHtml(report.date||"Date unavailable")}</p><p>Score <strong>${escapeHtml(score)}</strong> · Grade <strong>${escapeHtml(report.quality_grade||report.grade||"Unavailable")}</strong></p><p>Classified items: ${escapeHtml(classified)} · ${inspectionImageCount(report)} images analysed</p><button class="secondary-button" data-inspection="${escapeHtml(inspectionId)}"><i data-lucide="file-search"></i> Open full report</button><button class="secondary-button" data-inspection-pdf="${escapeHtml(inspectionId)}"><i data-lucide="download"></i> Download PDF</button></article>`;
   }).join("")||'<p class="empty-state">Completed inspection reports will appear here after analysis.</p>';
   lucide.createIcons();
 }
@@ -2068,22 +2066,17 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#generateQrButton"))generateQr();
   if(e.target.closest("#exportAnalyticsButton")){
     const rows=getFilteredAnalysisReports().map(item=>{
-      const frequentDefect=aggregateAnalysisDefects([item])[0];
       return {
         inspection:item.id||item.inspection_id,
         vegetable:item.detected_vegetable||item.vegetable,
         batch:item.batch_id||item.batch,
         grade:item.quality_grade||item.grade,
         score:item.quality_score??item.score,
-        healthy_image_coverage_percentage:item.healthy_image_coverage_percentage??"",
-        concern_image_coverage_percentage:item.concern_image_coverage_percentage??"",
-        freshness_percentage:item.metrics?.freshness_percentage??"",
-        size_category_distribution:(item.metrics?.size_category_distribution||[])
-          .filter(category=>Number.isFinite(category.percentage))
-          .map(category=>`${category.category}:${category.percentage}%`).join("; "),
-        uniformity_rating_score:item.metrics?.uniformity_rating_score??"",
-        most_frequent_observed_concern:frequentDefect?.name||"No confirmed concern",
-        concern_images:frequentDefect?.count||0,
+        total_classified_items:item.total_classified_items??item.metrics?.total_classified_items??"",
+        count_basis:item.count_basis??item.metrics?.count_basis??"unavailable",
+        characteristic_counts:JSON.stringify(item.characteristic_counts||item.metrics?.characteristic_counts||{}),
+        characteristic_percentages:JSON.stringify(item.characteristic_percentages||item.metrics?.characteristic_percentages||{}),
+        weighted_defect_score:item.weighted_defect_score??item.metrics?.weighted_defect_score??"",
         status:item.result_status,
         date:item.inspection_timestamp
       };
